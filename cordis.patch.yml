@@ -1,0 +1,8 @@
+# dsh-trust-device bundle patch: one host row that reads the advertised URL and
+# the connection's authenticated URL and exposes two owner-only exact routes.
+- insert:
+    - id: trust-device
+      name: 'dsh-trust-device'
+      inject:
+        - connection
+        - webApp
