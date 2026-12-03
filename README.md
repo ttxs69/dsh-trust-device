@@ -1,53 +1,55 @@
 # dsh-trust-device
 
-A [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web plugin: a **Remote Access** panel with a QR code of the authenticated URL, plus **sliding cookie renewal** so devices you actually use never expire.
+A [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web plugin: a **Remote Access** panel with a QR code of the authenticated URL, **sliding cookie renewal**, and a **login page for iOS home-screen web apps** (whose cookie jar is isolated from Safari).
 
-## Why
+## User flow
 
-`dsh web` authenticates browsers with a signed cookie (default 30 days) that you get by opening a launch-token URL printed once at startup. Two papercuts follow:
+### One-time, on the computer
 
-- A year later, or on a new phone, you have to find that URL again (it is only in the process log).
-- Idle devices and daily-driver devices expire at the same time.
+1. Keep `dsh web` behind `tailscale serve` (tailnet only) and set in the web profile:
+   `connection.trustedHosts: [<machine>.<tailnet>.ts.net]`, `connection.cookieMaxAgeDays: 90`,
+   `web-runtime.publicUrl: https://<machine>.<tailnet>.ts.net/`.
+2. Install the plugin: `dsh plugin --profile web add dsh-trust-device`. Reload the page once; a QR icon appears at the bottom of the sidebar under **远程访问**.
 
-This plugin fixes both without touching DSH's auth internals:
+### New phone or tablet (any device with Tailscale on)
 
-- **Panel** (sidebar footer → QR icon): shows the advertised URL, a QR of the authenticated URL, copy buttons, and "re-login this device".
-- **Sliding renewal**: every ~20 hours of use the page silently re-runs the token exchange, refreshing the cookie. Devices you keep using never log out; devices in a drawer expire on schedule. You can then set `connection.cookieMaxAgeDays` to something short (90) in your profile.
+- **Safari / any browser**: open the computer's panel → **复制授权链接** → open it on the phone, or scan the QR with the camera. Done. Add to Home Screen from *this* page if you like a full-screen app — on iOS that Home Screen app has its own cookie jar, so see the next point.
+- **iPhone / iPad Home Screen app (PWA)**: open `https://<machine>.<tailnet>.ts.net/__trust/pwa` in Safari (the panel's **复制 PWA 安装地址**). It says the device is not signed in → paste the authorization link → it enters the GUI → then **Share → Add to Home Screen from that page**. The installed app now signs itself in inside its own jar.
+
+### Every day
+
+Open the app or page and use DSH. Nothing else to do: every day of use the page silently renews the cookie, so a device you keep using never logs out.
+
+### When a device has been idle for 90 days, or you lost it
+
+- Idle device: the panel/PWA asks for the authorization link once; paste it from any signed-in device.
+- Lost device: remove it from the tailnet (Tailscale admin → Machines). To end every browser session at once, delete the `client-connection/browser-session` record in `$DSH_HOME/.credentials.yaml` and restart `dsh`; every device then re-authenticates once.
 
 ## Security model
 
-- The two routes are registered through `ctx.connection.fetch.register`, i.e. on the connection's shared `/api` channel: Host/Origin fence + cookie authentication run first, and only **owner** peers reach exact routes. Unauthenticated callers get `401`.
-- The token URL is only ever shown to a browser that already holds an equivalent cookie. No privilege is added.
-- The cookie is HttpOnly, SameSite=Strict, host-only; the signing secret stays in DSH's credentials store. Revocation is DSH's: clear the cookie on the device, or delete the `client-connection/browser-session` credential record and restart `dsh`.
+- The two `/api/__trust/*` routes run on the connection's shared `/api` channel: Host/Origin fence and cookie authentication run first, and only **owner** peers reach exact routes. Unauthenticated callers get `401`. The token URL is only ever shown to a browser that already holds an equivalent cookie.
+- `/__trust/pwa` and its manifest are public and serve no secret; the page only forwards a token the user pastes to DSH's own exchange route.
+- The status route decodes the browser cookie's JSON payload (`issuedAt`/`expiresAt`) for display only — the connection has already verified the signature.
+- Cookies are HttpOnly, SameSite=Strict, host-only; the signing secret never leaves DSH's credentials store.
+
+## Why
+
+`dsh web` authenticates browsers with a signed cookie (default 30 days) obtained by opening a launch-token URL that is printed once at startup. Three papercuts follow: finding that URL again later, idle and daily-driver devices expiring alike, and iOS Home Screen apps never seeing the cookie Safari received. This plugin addresses all three without touching DSH's auth internals.
 
 ## Install
 
-Into a `dsh` web profile:
-
 ```sh
+dsh plugin --profile web add dsh-trust-device      # from npm (once published)
 dsh plugin --profile web add /path/to/dsh-trust-device   # local checkout
 ```
 
-The plugin's bundle patch inserts one Loader row (`inject: [connection, webApp]`); HMR picks it up without a restart. Reload the page once; a QR icon appears at the bottom of the sidebar.
-
-Recommended profile settings for remote use behind `tailscale serve`:
-
-```yaml
-- id: web-runtime
-  name: '@deepseek-ai/dsh-web-app'
-  config:
-    publicUrl: https://<machine>.<tailnet>.ts.net/
-- id: connection
-  name: '@deepseek-ai/dsh-client-connection'
-  config:
-    trustedHosts: [<machine>.<tailnet>.ts.net]
-    cookieMaxAgeDays: 90
-```
+The plugin's bundle patch inserts one Loader row (`inject: [connection, webServer, webApp]`); the Plugin Manager applies it without a restart. Host-side changes to a linked checkout are not hot-replaced: run `dsh plugin --profile web remove dsh-trust-device` then `add` again.
 
 ## Development
 
-- `lib/index.mjs` — host half (routes)
-- `lib/client.js` — browser half (panel + embedded QR encoder, byte mode / ECC M / versions 1–10)
+- `lib/index.mjs` — host half (two authenticated routes, the public PWA page + manifest)
+- `lib/client.js` — browser half (sidebar entry, panel, embedded QR encoder: byte mode / ECC M / versions 1–10)
+- `npm test` — `test/qr.test.mjs`: every version 1–10 is byte-identical to the `qrcode` reference library at the same mask and decodes with jsQR
 - `TODO.md` — roadmap
 
 License: MIT.
