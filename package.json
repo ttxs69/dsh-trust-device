@@ -59,7 +59,8 @@
   "bugs": "https://github.com/ttxs69/dsh-trust-device/issues",
   "homepage": "https://github.com/ttxs69/dsh-trust-device#readme",
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": ">=0.2.0 <0.3.0"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4"

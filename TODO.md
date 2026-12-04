@@ -32,7 +32,10 @@
 - [ ] 签名 git tag（Scorecard Signed-Releases）：等用户网络恢复后做——`gh auth refresh -h github.com -s admin:ssh_signing_key`（需浏览器确认）→ `gh ssh-key add ~/.ssh/id_ed25519.pub --type signing` → 本地 `git config gpg.format ssh` + `user.signingkey ~/.ssh/id_ed25519.pub` → 下次发版用 `git tag -s`
 - [ ] 强制 PR + review（Scorecard Code-Review）：会改变直推 main 的方式，需用户决定后再做
 - [x] `qrcode-generator` 供应链风险（Scorecard 1.5）：决定**不 vendor**，记为已知风险；缓解 = 零依赖 + 内联 + OSV + 测试覆盖其输出
-- [ ] 重启 `dsh web` 使宿主侧切到 TS 版（用户手动；不紧急，旧 host 半边兼容且 e2e 已过）
+- [ ] 重启 `dsh web`：宿主模块已热替换到 0.4.0，但 `/__trust/pwa` 与 manifest 仍由旧 handler 服务（见 EVENTS 2026-12-04 HMR 条）。重启后可用 LaunchAgent（`~/.dsh/bin/dsh-web-service.sh install`）。
+- [ ] `regPublic` 对热重载不安全：新 apply 先于旧 effect 释放。候选修法：注册失败时在旧实例卸载后重试一次（`setTimeout`），重启后在受控环境下验证；或向上游确认 `_reload` 顺序是否应先卸载
+- [ ] 开发循环：`tsdown --watch` + `dsh-client-hmr`（客户端原地替换）；把 `CLIENT_BUILD` 自愈降为兜底并在 README 说明
+- [ ] 配置 schema：用 `@deepseek-ai/schemastery` 定义 `Config`（config 文档"配置错误要响亮"）；引入首个运行时依赖前走供应链基线
 
 ## 之后
 

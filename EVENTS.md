@@ -4,6 +4,8 @@
 
 ## 2026-12-04
 
+- **决策** 宿主热更新：查 `@deepseek-ai/dsh-hmr` README 与源码，`dsh web` 默认启用 HMR 但 `root: []`（模块监视 opt-in）。实测在 profile patch 开 `root: [lib]` 后 build → 模块热替换成功（status version 0.2.3→0.4.0，不重启）。**但**公开精确路由不会跟进：cordis `Fiber._reload` 先执行新 apply 再卸载旧 effect，`webServer.register` 对重复路径抛错，`regPublic` 吞掉后旧 handler 继续服务旧 HTML（served ≠ PWA_HTML）。涉及 pwa 页/manifest 的改动仍需重启；overlay 已移除。之前"remove+add 不重载"的原因：`dsh plugin` 只改依赖，不触发 profile 重组合。
+- **决策** 加 `engines.dsh: ">=0.2.0 <0.3.0"`（publish 文档要求；用 scratch profile `--dump-config` 验证运行时 0.2.2-rc.5 接受该范围）。
 - **决策** 用 correct 流程审查 git 历史，把靠"记得做"的规则换成执行者：pre-commit hook 跑 `npm run check`（证据：`48b8762` 格式修补提交、首次 v0.4.0 tag 因格式失败）；`check:pack`（证据：`d4a5241` 的悬空 `types`）；README 按钮标签与 `STRINGS` 配对检查（证据：`18f7cbf` 之后 README.zh.md 仍有三处改写）；`test/bundle.test.ts`（证据：双信封事故 bundle 只剩 `require("react")`）。AGENTS.md 加"规则与执行者"表。
 - **修复** `package.json` 的 `types` 指向从未生成的 `lib/index.d.ts`（tsdown `dts: false`），TS 消费者会报找不到声明；删除。同时 tsconfig 加 `erasableSyntaxOnly`、`@types/node` 26→22 对齐 `engines`。
 - **发布** `0.4.0` 经 CI（OIDC + provenance）。tag 未签名（ssh 签名 key 登记需 `gh auth refresh -s admin:ssh_signing_key` 的浏览器确认，用户不在电脑旁，留待下次）。
