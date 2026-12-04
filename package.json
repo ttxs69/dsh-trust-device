@@ -1,6 +1,6 @@
 {
   "name": "@ttxs69/dsh-trust-device",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "DSH: remote-access panel with QR + sliding cookie renewal for trusted devices",
   "type": "module",
   "main": "lib/index.js",
