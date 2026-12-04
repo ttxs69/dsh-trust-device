@@ -59,12 +59,12 @@ Local checkout instead: `dsh plugin --profile web add /path/to/dsh-trust-device`
 
 ## Connect a phone
 
-**One scan is all it takes.** Computer: DSH → **远程访问** at the bottom of the sidebar. Phone: scan the QR with the camera and open the link. The page signs the phone in by itself, then:
+**One scan is all it takes.** Computer: DSH → **Remote access** (zh: 远程访问) at the bottom of the sidebar. Phone: scan the QR with the camera and open the link. The page signs the phone in by itself, then:
 
 - **Browser only** (HTTP or HTTPS): tap *Use it in Safari for now*. Done.
 - **Full-screen app** (iOS/iPadOS, needs HTTPS): on that page, Safari **Share → Add to Home Screen**. The installed app signs itself in inside its own cookie jar on first launch.
 
-Copy-paste is only a fallback: the panel's **复制授权链接** is for devices you cannot scan to, **复制 PWA 安装地址** for opening the install page by hand. The page asks for a pasted link only when opened without one, or when the link expired because `dsh web` restarted — then scan the new QR.
+Copy-paste is only a fallback: the panel's **Copy QR link** (zh: 复制二维码链接) is for devices you cannot scan to, **Copy address** (zh: 复制访问地址) for opening the install page by hand. The page asks for a pasted link only when opened without one, or when the link expired because `dsh web` restarted — then scan the new QR.
 
 ## Day to day
 
