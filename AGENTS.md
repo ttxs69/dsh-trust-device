@@ -6,6 +6,7 @@
 
 1. 读 [FEATURES.md](FEATURES.md) 找到要改的功能行，确认它现在由哪段代码、哪个测试负责。
 2. 看一眼 [TODO.md](TODO.md) 里是否已有相关待办或前置结论；有就沿用，不重新推导。
+3. **新插件或新功能立项前，先在同一分类找 ≥3 个同类**：awesome-dsh-plugin 对应分类的条目、GitHub `dsh-plugin` topic、mydsh.dev 目录（看 `stargazers_count`，按 star 排名读头部，不要只看搜索命中的前几条）。读它们 README 的「安全 / 架构」节，在 TODO 里写下「我们和它们的差异」；差异写不出来就不做。本仓库就是没做这一步的例子：2026-12-04 才发现 dsh-mobile / ds-harness-remote / dsh-pocket 已覆盖全部功能且有设备撤销。
 
 ## 目录与边界
 
@@ -49,13 +50,13 @@ npm run test:e2e     # 针对真实 dsh web；需要 DSH_COOKIE_JAR 和 Chrome
 
 能由命令拦住的规则不靠记忆。下表每条规则对应唯一执行者；规则已在这里却没有执行者，就是一次重复，按"架构 > 类型/lint > 测试 > 文档"补上。
 
-| 规则                                                                                             | 执行者                                                  |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| 提交前质量门退出 0（lint/format/typecheck/build/test/README/产物）                               | `.githooks/pre-commit` → `npm run check`；CI 同一条命令 |
-| `lib/` 与 `src/` 一致                                                                            | `npm run verify:artifacts`（在 check 内）               |
-| `package.json` 指向的路径都存在                                                                  | `npm run check:pack`                                    |
-| README 中英配对：代码块、H2、切换行、按钮标签与 `STRINGS` 一致                                   | `npm run check:readme`                                  |
-| 客户端 bundle 只有一个模块加载器信封、只有 react 外置、正文未被 tree-shake                       | `test/bundle.test.ts`                                   |
-| QR UTF-8 编码、v1–v10 可解码                                                                     | `test/qr.test.ts`                                       |
-| 路由经 `ctx.effect` 注册、manifest 只回显合法 token、PWA 页不含 token                            | `test/apply.test.ts`、`test/e2e.mjs`                    |
-| 不杀用户的 `dsh web`；截图不含真 token；发版只走 tag；新增依赖先查占位包；跟踪文档每提交至少一份 | 无自动执行，靠判断。出现第二次就补执行者                |
+| 规则                                                                                                                         | 执行者                                                  |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| 提交前质量门退出 0（lint/format/typecheck/build/test/README/产物）                                                           | `.githooks/pre-commit` → `npm run check`；CI 同一条命令 |
+| `lib/` 与 `src/` 一致                                                                                                        | `npm run verify:artifacts`（在 check 内）               |
+| `package.json` 指向的路径都存在                                                                                              | `npm run check:pack`                                    |
+| README 中英配对：代码块、H2、切换行、按钮标签与 `STRINGS` 一致                                                               | `npm run check:readme`                                  |
+| 客户端 bundle 只有一个模块加载器信封、只有 react 外置、正文未被 tree-shake                                                   | `test/bundle.test.ts`                                   |
+| QR UTF-8 编码、v1–v10 可解码                                                                                                 | `test/qr.test.ts`                                       |
+| 路由经 `ctx.effect` 注册、manifest 只回显合法 token、PWA 页不含 token                                                        | `test/apply.test.ts`、`test/e2e.mjs`                    |
+| 不杀用户的 `dsh web`；截图不含真 token；发版只走 tag；新增依赖先查占位包；跟踪文档每提交至少一份；**立项前查同类并写下差异** | 无自动执行，靠判断。出现第二次就补执行者                |

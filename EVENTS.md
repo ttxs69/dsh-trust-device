@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- **决策 · 重复造轮子** 立项前没查生态：mydsh.dev 目录 41,876 条里「手机远程访问」已有千星级项目——dsh-Go（37.9k）、ds-harness-remote（4.2k）、dsh-pocket（3.2k）、dsh-mobile（1.1k，日更）。dsh-mobile 覆盖本插件全部功能（扫码配对、iOS PWA、Web Push），且**支持按设备撤销**（本插件做不到，因为不碰 DSH 鉴权）。本插件唯一差异是零依赖/零遥测/零基础设施，前提是用户已有 Tailscale——这是取舍不是优势。三次失误：① 从具体痛点（iOS PWA 拿不到 cookie）长出来，没停下问「别人解过没有」；② 调研时读错字段（`stars` 应为 `stargazers_count`），所有数字显示 0，以为赛道全是长尾，读了 4 个 0–3 star 的 README 就下结论；③ 准备提 awesome-dsh-plugin 时没看同分类邻居。根因：把「最小、不碰内部」当默认美德，没当成取舍去问代价（排除了撤销、排除了无 Tailscale 用户）。修正：AGENTS.md「做任何改动前」加第 3 条（立项前同分类找 ≥3 同类并写下差异）；个人 skill `dsh-plugin-dev` 加第 0 节。本插件去留待定（归档 / 重定位 / 补撤销）。
 - **决策** 开发循环定为独立 profile：`npm run dev` = `dsh --patch dev.patch.yml --profile dev --from-default-profile web --port 3099 --no-open`，overlay 以绝对路径直接 import `src/index.ts`（Node type stripping），`hmr.root` 指向 `src/`。实测：22 秒内就位，touch 即重载，面板入口正常，与生产实例并存。坑：`--patch` 必须在 `--profile` 前；profile 不存在要先 `--from-default-profile`。生产 profile 的 root 已移除（每次 `npm run check` 都会热替换生产插件，得不偿失）。
 - **更正** 之前把"duplicate exact route"归因于 `Fiber._reload` 先执行新 apply 再卸载旧 effect——**错**。在重启后的干净宿主上开 `hmr.root` 重建两次：fetch 路由与公开精确路由全部重新注册，served 页面与 `PWA_HTML` 一致。旧进程里的 duplicate 是它一天 87 次 apply（含 `ctx.effect` 之前的代码路径）遗留的泄漏。
 - **决策** 引入 `@deepseek-ai/schemastery`（首个运行时依赖）定义 `Config`：`renewAfterElapsedDays` 限 0.25–365、默认 1，非法值加载即失败。供应链核查：官方 scope、MIT、周下载 142 万、两个小依赖。行为变化（原先静默回退 1）→ 发 0.5.0。
