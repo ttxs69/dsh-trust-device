@@ -1,0 +1,63 @@
+// Headless end-to-end check against a live dsh web behind tailscale serve.
+// Needs: a valid browser cookie in a curl jar (DSH_COOKIE_JAR), the playwright
+// package resolvable from DSH_PLAYWRIGHT (default: any node_modules on disk),
+// and Google Chrome installed. Usage: node test/e2e.mjs
+import { createRequire } from 'node:module'
+import { writeFileSync } from 'node:fs'
+const require = createRequire(process.env.DSH_PLAYWRIGHT ?? '/Users/sarace/jobsync/package.json')
+const { chromium, devices } = require('playwright')
+
+const HOST = 'https://saraceds-macbook-pro.tail3aa741.ts.net'
+// Current launch token lives only in the user's terminal; reuse the valid browser cookie
+// from earlier exchanges to read the install URL (same authority).
+const cookieLine = (await import('node:fs')).readFileSync(process.env.DSH_COOKIE_JAR ?? '/tmp/dsh-cookie7.txt', 'utf8').split('\n').find((l) => l.includes('dsh-auth-'))
+const [name, value] = cookieLine.split('\t').slice(5)
+const log = []
+const say = (s) => { console.log(s); log.push(s) }
+
+const browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--no-proxy-server'] })
+
+// --- Context A: fresh "iPhone" jar, walks the scan-to-install flow ---
+const iphone = devices['iPhone 14 Pro']
+const ctxA = await browser.newContext({ ...iphone, viewport: { width: 390, height: 844 } })
+const pageA = await ctxA.newPage()
+const statusRes = await ctxA.request.get(HOST + '/api/__trust/status', { headers: { cookie: name + '=' + value } })
+const status = await statusRes.json()
+say('host version=' + status.version + ' clientBuild=' + status.clientBuild)
+await ctxA.clearCookies()
+say('A1 fresh jar GET / -> ' + (await pageA.goto(HOST + '/')).status() + ' (expect 401)')
+await pageA.goto(status.installUrl)
+await pageA.waitForSelector('text=已登录', { timeout: 15000 })
+const manifestHref = await pageA.getAttribute('link[rel=manifest]', 'href')
+say('A2 install page shows 已登录; manifest href has token: ' + /token=/.test(manifestHref || ''))
+const manifest = await (await ctxA.request.get(HOST + manifestHref)).json()
+say('A3 manifest start_url carries token: ' + /token=/.test(manifest.start_url) + ' | display=' + manifest.display + ' scope=' + manifest.scope)
+await pageA.screenshot({ path: '/tmp/pw-A-install.png' })
+await pageA.click('text=先在 Safari 里用一下')
+await pageA.waitForSelector('button[title="远程访问"]', { timeout: 20000, state: 'attached' })
+say('A4 GUI loaded in the fresh jar; sidebar button present (visible on phone width: ' + (await pageA.isVisible('button[title="远程访问"]')) + ' — lives inside the collapsed sidebar drawer)')
+await pageA.setViewportSize({ width: 1024, height: 800 })
+await pageA.waitForTimeout(500)
+await pageA.click('button[title="远程访问"]')
+await pageA.waitForSelector('[role=dialog]', { timeout: 5000 })
+const dialogText = (await pageA.textContent('[role=dialog]')).replace(/\s+/g, ' ')
+say('A5 panel text: ' + dialogText.slice(0, 120))
+const canvas = await pageA.$eval('[role=dialog] canvas', (c) => ({ w: c.width, h: c.height, ink: c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 0 && v < 128) }))
+say('A6 QR canvas: ' + JSON.stringify(canvas))
+await pageA.click('text=更多')
+const moreText = (await pageA.textContent('[role=dialog]')).replace(/\s+/g, ' ')
+say('A7 更多 contains version marker: ' + /dsh-trust-device v\d+\.\d+\.\d+/.test(moreText) + ' | ' + (moreText.match(/dsh-trust-device v[\d.]+/) || [''])[0])
+await pageA.screenshot({ path: '/tmp/pw-A-panel.png' })
+
+// --- Context B: stale bundle self-heal (simulate by loading a page, then check what the host advertises) ---
+const ctxB = await browser.newContext({ ...iphone })
+await ctxB.addCookies([{ name, value, domain: 'saraceds-macbook-pro.tail3aa741.ts.net', path: '/', httpOnly: true, sameSite: 'Strict' }])
+const pageB = await ctxB.newPage()
+const builds = []
+pageB.on('request', (req) => { const u = req.url(); if (u.includes('/api/__trust/status')) builds.push(new URL(u).searchParams.get('build')) })
+await pageB.goto(HOST + '/')
+await pageB.waitForSelector('button[title="远程访问"]', { timeout: 20000, state: 'attached' })
+say('B1 page loaded with existing cookie; status calls carried build: ' + JSON.stringify(builds))
+say('B2 host expects ' + status.clientBuild + ' -> page is current: ' + (builds.includes(status.clientBuild)))
+await browser.close()
+writeFileSync('/tmp/pw-verify.log', log.join('\n'))
