@@ -36,8 +36,8 @@
 
 ## 之后
 
-- [ ] README.md:67 / README.zh.md:67 事实错误：**Copy address** 复制的是不带 token 的 `advertisedUrl`，不能"手动打开安装页"（会撞 401）；能粘贴进表单的是 **Copy QR link**。两侧同改，`check:readme` 盯标签配对
-- [ ] 推送 main（本地领先 origin 9 个提交：d4a5241 … 872874c）
+- [x] README Copy address 事实错误已修（`b1e681e`）：它复制不带 token 的 `advertisedUrl`，给已登录设备用，不能打开安装页
+- [x] 推送 main（2026-12-04 15:2x，c2ac2d7..b1e681e）
 - [ ] 用 `/maintain-verification-skill` 定期核对 `.agents/skills/verify-dsh-trust-device/features/` 与代码一致（上次：2026-12-04，4/4 覆盖，改 9 处）
 
 - [ ] v11+ 二维码（仅当授权 URL 显著变长；当前 ~100 字符 = v6）
