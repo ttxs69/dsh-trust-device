@@ -52,7 +52,7 @@ function QrCanvas({ text, size: px = 220 }: { text: string; size?: number }) {
 }
 
 // ---------- panel state ----------
-const CLIENT_BUILD = '2026-12-04.6'
+const CLIENT_BUILD = '2026-12-04.7'
 let open = false
 const listeners = new Set<() => void>()
 const subscribe = (fn: () => void) => {

@@ -23,6 +23,11 @@ test('client bundle: react is external, everything else is inlined', () => {
   )
 })
 
+test('client bundle: registers under the npm package name, which is the graph row id', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { name: string }
+  assert.match(bundle, new RegExp('id: ' + JSON.stringify(pkg.name) + ','))
+})
+
 test('client bundle: the panel body survived bundling', () => {
   assert.match(bundle, /Copy address/, 'panel strings missing — body was tree-shaken')
   assert.match(bundle, /__trust\/status/, 'status route missing — body was tree-shaken')

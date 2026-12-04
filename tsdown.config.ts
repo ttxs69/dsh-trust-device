@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs'
 import type { UserConfig } from 'tsdown'
 
-const PLUGIN_ID = 'dsh-trust-device'
+// The browser module system keys factories and graph rows by the npm package name
+// (dsh-client-modules: "the resolved manifest package name identifies the browser module").
+// Registering under any other id leaves the row unregistered and executes the bundle twice.
+const PLUGIN_ID: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).name
 
 /** Modules the shell's module table already provides. Everything else is inlined
  * into the client bundle (including qrcode-generator), so the browser half never

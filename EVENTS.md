@@ -4,6 +4,8 @@
 
 ## 2026-12-04
 
+- **故障** 浏览器半边在 scoped 包名下从未正确注册：`dsh-client-modules` 用 **npm 包名**作 graph row id（`@ttxs69/dsh-trust-device`），我们的 bundle 却以 `id: "dsh-trust-device"` 调 `__ModuleLoader__.load`。结果 row 永远"未注册"→ 浏览器再拉单资源 URL 执行第二遍 → `duplicate factory registration`，面板入口不出现。改名（`29a6176`）以来一直如此，宿主重启后才在干净状态下复现。修复：tsdown 的 banner id 改为读 `package.json#name`；`test/bundle.test.ts` 断言 id 等于包名。`CLIENT_BUILD` → 2026-12-04.7。发 0.4.2。
+- **教训** e2e 的 A4–A7 一直通过是因为宿主缓存的旧页面/旧 graph；切换到 launchd 并真正重启后，两个 0.4.x 的 bug（安装页脚本语法、客户端注册 id）在一个小时内连续暴露。验证必须对着**重启后的真实宿主**。
 - **故障** 0.4.0 的安装页内联脚本有语法错误（英文文案 `Safari's` 未转义的单引号），页面完全不动：不兑换 token、不显示"已登录"。自 i18n 提交（`b0f9154`）起就坏了，但宿主一直跑着 i18n 之前的旧页面，e2e 全程对着旧 HTML 通过；LaunchAgent 切换让宿主真正加载 0.4.0 后才暴露。修复：源码双转义使输出为 `\'`；新增 `test/pwa-page.test.ts` 用 `node --check` 解析内联脚本；e2e 选择器兼容中英标记。发 0.4.1。
 - **运维** `dsh web` 由 LaunchAgent `com.sarace.dsh-web` 托管（`~/.dsh/bin/dsh-web-switch.sh` 迁移，SIGTERM 20 秒未退出后 SIGKILL；旧 pid 81856 → 新 pid 58222）。重启命令：`~/.dsh/bin/dsh-web-service.sh restart`。
 - **决策** 宿主热更新：查 `@deepseek-ai/dsh-hmr` README 与源码，`dsh web` 默认启用 HMR 但 `root: []`（模块监视 opt-in）。实测在 profile patch 开 `root: [lib]` 后 build → 模块热替换成功（status version 0.2.3→0.4.0，不重启）。**但**公开精确路由不会跟进：cordis `Fiber._reload` 先执行新 apply 再卸载旧 effect，`webServer.register` 对重复路径抛错，`regPublic` 吞掉后旧 handler 继续服务旧 HTML（served ≠ PWA_HTML）。涉及 pwa 页/manifest 的改动仍需重启；overlay 已移除。之前"remove+add 不重载"的原因：`dsh plugin` 只改依赖，不触发 profile 重组合。
