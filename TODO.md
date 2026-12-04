@@ -36,6 +36,8 @@
 
 ## 之后
 
+- [ ] 用 `/maintain-verification-skill` 定期核对 `.agents/skills/verify-dsh-trust-device/features/` 与代码一致；`renewal.md` 的 R 段尚未并入 `test/e2e.mjs`
+
 - [ ] v11+ 二维码（仅当授权 URL 显著变长；当前 ~100 字符 = v6）
 
 （压缩后继续用）
