@@ -4,8 +4,8 @@
 // and the same number of H2s.
 import { readFileSync } from 'node:fs'
 
-const en = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
-const zh = readFileSync(new URL('../README.zh.md', import.meta.url), 'utf8')
+const enText = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+const zhText = readFileSync(new URL('../README.zh.md', import.meta.url), 'utf8')
 // Compare code with `#` comment lines removed: comments may be translated, code may not.
 const blocks = t =>
   (t.match(/^```[\s\S]*?^```/gm) ?? []).map(b =>
@@ -17,20 +17,47 @@ const blocks = t =>
 const h2 = t => t.match(/^## .+$/gm) ?? []
 
 const problems = []
-const be = blocks(en),
-  bz = blocks(zh)
+const be = blocks(enText),
+  bz = blocks(zhText)
 if (be.length !== bz.length) problems.push(`code block count differs: en=${be.length} zh=${bz.length}`)
 else
   be.forEach((b, i) => {
     if (b !== bz[i]) problems.push(`code block #${i + 1} differs between README.md and README.zh.md`)
   })
-if (h2(en).length !== h2(zh).length) problems.push(`H2 count differs: en=${h2(en).length} zh=${h2(zh).length}`)
-for (const t of [en, zh])
+if (h2(enText).length !== h2(zhText).length)
+  problems.push(`H2 count differs: en=${h2(enText).length} zh=${h2(zhText).length}`)
+for (const t of [enText, zhText])
   if (!/English \| \[中文\]\(README\.zh\.md\)|\[English\]\(README\.md\) \| 中文/.test(t))
     problems.push('missing language switch line under the H1')
+
+// UI labels: the READMEs must name buttons the way the panel does (src/client.ts STRINGS).
+// For each button label: README.md shows the English string in bold iff README.zh.md shows the Chinese one.
+const client = readFileSync(new URL('../src/client.ts', import.meta.url), 'utf8')
+const stringsSrc = client.slice(client.indexOf('const STRINGS'), client.indexOf('let lang'))
+const BUTTONS = ['title', 'share', 'addHs', 'more', 'less', 'copyLink', 'copyAddr', 'renew', 'copied', 'close']
+const label = key => {
+  const m = stringsSrc.match(new RegExp(`^\\s*${key}: \\['([^']*)', '([^']*)'\\]`, 'm'))
+  return m ? [m[1], m[2]] : undefined
+}
+for (const key of BUTTONS) {
+  const pair = label(key)
+  if (!pair) {
+    problems.push(`STRINGS.${key} not found in src/client.ts — update BUTTONS in this script`)
+    continue
+  }
+  const [zh, en] = pair
+  const inEn = enText.includes(`**${en}**`)
+  const inZh = zhText.includes(`**${zh}**`)
+  if (inEn && !inZh)
+    problems.push(
+      `README.zh.md lacks "**${zh}**" while README.md has "**${en}**" (src/client.ts STRINGS.${key}); use the panel's label, not a paraphrase`,
+    )
+  if (inZh && !inEn)
+    problems.push(`README.md lacks "**${en}**" while README.zh.md has "**${zh}**" (src/client.ts STRINGS.${key})`)
+}
 
 if (problems.length) {
   console.error(problems.join('\n'))
   process.exit(1)
 }
-console.log(`README pair OK: ${be.length} code blocks identical, ${h2(en).length} H2s each`)
+console.log(`README pair OK: ${be.length} code blocks identical, ${h2(enText).length} H2s each`)
