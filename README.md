@@ -139,4 +139,13 @@ TypeScript, built with [tsdown](https://tsdown.dev); `lib/` holds the committed 
 - `npm run check` — the single quality gate: Biome lint/format, `tsc --noEmit`, build, unit tests, README pair check, and that `lib/` matches the committed build. CI runs exactly this.
 - `npm test` — `test/qr.test.ts` (versions 1–10 decode with jsQR, UTF-8) and `test/apply.test.ts` (routes, status payload, manifest, cookie parsing against a fake host)
 - `npm run test:e2e` — `test/e2e.mjs` against a live `dsh web` (needs `tailscale serve`, a curl cookie jar in `DSH_COOKIE_JAR`, Google Chrome)
-- A linked checkout's host half is not re-loaded by `dsh plugin remove` + `add` inside a running `dsh web`; restart `dsh web` to pick up host-side changes.
+- Iterating on a linked checkout: the browser half follows `lib/client.js` by itself (`dsh-client-hmr` swaps it in open pages; run `npx tsdown --watch` while editing). The host half is re-loaded by `dsh-hmr` only if its module root is configured — add this to the profile's `cordis.patch.yml`, then every `npm run build` re-applies the plugin in place:
+
+  ```yaml
+  - id: hmr
+    config:
+      root:
+        - /absolute/path/to/dsh-trust-device/lib
+  ```
+
+  `dsh plugin remove` + `add` does neither: it only edits the profile's dependencies.

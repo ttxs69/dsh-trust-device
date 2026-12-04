@@ -34,7 +34,10 @@
 - [x] `qrcode-generator` 供应链风险（Scorecard 1.5）：决定**不 vendor**，记为已知风险；缓解 = 零依赖 + 内联 + OSV + 测试覆盖其输出
 - [x] 重启 `dsh web`：已迁到 LaunchAgent（见 EVENTS）。0.4.1 的 pwa 页修复需再 restart 一次加载
 - [ ] （旧条目）重启 `dsh web`：宿主模块已热替换到 0.4.0，但 `/__trust/pwa` 与 manifest 仍由旧 handler 服务（见 EVENTS 2026-12-04 HMR 条）。重启后可用 LaunchAgent（`~/.dsh/bin/dsh-web-service.sh install`）。
-- [ ] `regPublic` 对热重载不安全：新 apply 先于旧 effect 释放。候选修法：注册失败时在旧实例卸载后重试一次（`setTimeout`），重启后在受控环境下验证；或向上游确认 `_reload` 顺序是否应先卸载
+- [x] `regPublic` 热重载：在重启后的宿主上实测干净（无 duplicate）；之前的 duplicate 来自旧进程遗留泄漏，结论已在 EVENTS 更正
+- [x] 开发循环：README 两侧写入 `hmr.root` + `tsdown --watch`；profile patch 已开 root
+- [x] 配置 schema：`@deepseek-ai/schemastery@^3.19`（官方、MIT、周下载 142 万、依赖 cosmokit + standard-schema/spec）
+- [ ] （旧条目）`regPublic` 对热重载不安全：新 apply 先于旧 effect 释放。候选修法：注册失败时在旧实例卸载后重试一次（`setTimeout`），重启后在受控环境下验证；或向上游确认 `_reload` 顺序是否应先卸载
 - [ ] 开发循环：`tsdown --watch` + `dsh-client-hmr`（客户端原地替换）；把 `CLIENT_BUILD` 自愈降为兜底并在 README 说明
 - [ ] 配置 schema：用 `@deepseek-ai/schemastery` 定义 `Config`（config 文档"配置错误要响亮"）；引入首个运行时依赖前走供应链基线
 

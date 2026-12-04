@@ -10,7 +10,7 @@
 ## 目录与边界
 
 - `src/index.ts` 宿主半边；`src/client.ts` 浏览器半边；`src/pwa-page.ts` 公开安装页。**只改 `src/`**。`lib/` 是 tsdown 的构建产物，随源码一起提交，`npm run check` 会拒绝不一致的产物。
-- 宿主半边的热重载只对模块本身有效：`@deepseek-ai/dsh-hmr` 的 `root` 开到 `lib/` 后，`npm run build` 会让 `/api/__trust/status|renew` 立刻跑新代码（2026-12-04 实测 version 0.2.3→0.4.0 不重启）。但 `ctx.webServer.register` 的公开精确路由（`/__trust/pwa`、manifest）在新 apply 时还没被旧实例释放，注册报 duplicate、旧 handler 继续服务旧 HTML。所以**改了 `src/pwa-page.ts`、manifest 或路由注册，仍要重启 `dsh web`**；只改 status/renew 逻辑可以不重启。开发时在 `~/.dsh/profiles/web/cordis.patch.yml` 加 `- id: hmr / config.root: [/abs/path/lib]`（已验证可用，验证后已移除）。改 `src/client.ts` 刷新页面即可（官方 `dsh-client-hmr` 监视 `lib/client.js` 的 mtime/size 原地替换，配 `tsdown --watch`）。
+- 宿主半边热重载：`@deepseek-ai/dsh-hmr` 默认启用但 `root: []`。本机 profile patch 已开 `root: [/Users/sarace/dev/dsh-trust-device/lib]`，所以 `npm run build` 会原地替换宿主模块并重新 `apply`（2026-12-04 在重启后的宿主上验证：fetch 路由与公开精确路由都重新注册，无 duplicate）。不要用 `dsh plugin remove`+`add` 来重载——它只改依赖，不触发重组合。曾在运行了一天的旧进程里看到 duplicate exact route，那是旧实例遗留的泄漏，不是 `_reload` 顺序问题。改 `src/client.ts` 刷新页面即可（`dsh-client-hmr` 监视 `lib/client.js` 原地替换；开发时跑 `npx tsdown --watch`）。
 - `src/client.ts` 不要再包 `window.__ModuleLoader__.load(...)`——信封由 `tsdown.config.ts` 的 banner/footer 提供，手写一层会让正文被 tree-shake 掉。文件用普通 ESM import/export，`react` 由宿主提供，其余依赖会被内联。
 - 宿主 API 只在 `src/index.ts` / `src/client.ts` 里用结构化类型声明，不新增对 `@deepseek-ai/*` 包的运行时依赖。
 

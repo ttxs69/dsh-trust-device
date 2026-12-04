@@ -139,4 +139,13 @@ TypeScript，用 [tsdown](https://tsdown.dev) 构建；`lib/` 是提交进仓库
 - `npm run check` —— 唯一质量门：Biome lint/format、`tsc --noEmit`、构建、单元测试、README 配对检查，以及 `lib/` 与提交的构建一致。CI 跑的就是它。
 - `npm test` —— `test/qr.test.ts`（版本 1–10 可被 jsQR 解码、UTF-8）和 `test/apply.test.ts`（路由、状态载荷、manifest、Cookie 解析，对着假宿主）
 - `npm run test:e2e` —— `test/e2e.mjs`，针对真实 `dsh web`（需要 `tailscale serve`、curl cookie 罐路径放在 `DSH_COOKIE_JAR`、Google Chrome）
-- 链接的本地目录在 `dsh web` 运行期间，`dsh plugin remove` + `add` 不会重新加载宿主侧代码；宿主侧改动要重启 `dsh web`。
+- 在链接的本地目录上迭代：浏览器侧自己跟随 `lib/client.js`（`dsh-client-hmr` 在打开的页面里原地替换；编辑时跑着 `npx tsdown --watch`）。宿主侧只有配置了 `dsh-hmr` 的模块根目录才会重新加载——在 profile 的 `cordis.patch.yml` 里加上下面这段，之后每次 `npm run build` 都会原地重新 apply 插件：
+
+  ```yaml
+  - id: hmr
+    config:
+      root:
+        - /absolute/path/to/dsh-trust-device/lib
+  ```
+
+  `dsh plugin remove` + `add` 两样都做不到：它只改 profile 的依赖。

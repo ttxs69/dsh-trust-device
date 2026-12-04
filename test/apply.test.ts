@@ -65,6 +65,14 @@ test('status carries the token-bearing install URL and the session decoded from 
   assert.equal(j.renewAfterElapsedDays, 1)
 })
 
+test('config schema: defaults to 1 and rejects values outside 0.25..365', async () => {
+  const { Config } = await import('../src/index.ts')
+  assert.equal(Config({}).renewAfterElapsedDays, 1)
+  assert.equal(Config({ renewAfterElapsedDays: 2 }).renewAfterElapsedDays, 2)
+  assert.throws(() => Config({ renewAfterElapsedDays: 0 }), /renewAfterElapsedDays/)
+  assert.throws(() => Config({ renewAfterElapsedDays: 'daily' } as never), /renewAfterElapsedDays/)
+})
+
 test('renew redirects to the authenticated URL', async () => {
   const { fetchRoutes } = fakeCtx()
   const route = must(fetchRoutes.get('/api/__trust/renew'))

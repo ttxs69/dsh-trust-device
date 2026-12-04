@@ -11,6 +11,7 @@ import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import z from '@deepseek-ai/schemastery'
 import { PWA_HTML } from './pwa-page.ts'
 
 // Opt-in diagnostics: DSH_TRUST_DEVICE_DIAG=/path/to/file
@@ -76,6 +77,16 @@ export interface ExactRoute {
 export interface PluginConfig {
   renewAfterElapsedDays?: number
 }
+/** Runtime schema: invalid config fails at load instead of silently falling back (config docs: "配置错误要响亮"). */
+export const Config: z<PluginConfig> = z.object({
+  renewAfterElapsedDays: z
+    .number()
+    .min(0.25)
+    .max(365)
+    .step(0.25)
+    .default(1)
+    .description('Renew the session cookie once it is this many days old (of use).'),
+})
 export interface HostContext {
   connection: {
     authenticatedUrl: (root: string) => string
@@ -141,7 +152,7 @@ function manifest(token: string | null) {
 }
 
 export function apply(ctx: HostContext, config: PluginConfig = {}) {
-  const renewAfterElapsedDays = Number(config?.renewAfterElapsedDays) > 0 ? Number(config.renewAfterElapsedDays) : 1
+  const renewAfterElapsedDays = Config(config).renewAfterElapsedDays ?? 1
   diag('apply start')
   const advertised = () => {
     try {
