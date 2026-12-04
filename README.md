@@ -2,7 +2,20 @@
 
 A [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web plugin: a **Remote Access** panel with a QR code of the authenticated URL, **sliding cookie renewal**, and a **login page for iOS home-screen web apps** (whose cookie jar is isolated from Safari).
 
+## Requirements
+
+The plugin is network-agnostic: it does not call Tailscale (or any other VPN) and only builds links from the address DSH advertises. What it does need is for that address to be **HTTPS** and reachable from the phone:
+
+- DSH's session cookie is `Secure`, and iOS only installs a Home Screen web app from a secure context. Over plain `http://` the QR still opens the page, but the cookie is dropped and **Add to Home Screen gives a browser bookmark, not a signed-in app**. A LAN IP (`http://192.168.x.x:3080`) therefore does not work.
+- The authorization link **is** a login credential. Prefer an address only your own devices can reach.
+
+Recommended: [Tailscale](https://tailscale.com) (`tailscale serve --bg http://127.0.0.1:3080`) — HTTPS with a valid certificate, reachable only from your tailnet, nothing exposed to the public internet. Any equivalent works: a private WireGuard/ZeroTier network plus your own HTTPS reverse proxy, or a public domain behind Caddy/nginx — in that case DSH is reachable by anyone and the launch token is the only gate, so put an identity layer (e.g. Cloudflare Access) in front of it.
+
+Whichever you choose, set in the web profile: `web-runtime.publicUrl: https://<that-address>/` and `connection.trustedHosts: [<that-host>]`.
+
 ## User flow
+
+The steps below use Tailscale hostnames; substitute your own address if you use another network.
 
 ### One-time, on the computer
 
@@ -23,7 +36,7 @@ Open the app or page and use DSH. Nothing else to do: every day of use the page 
 ### When a device has been idle for 90 days, or you lost it
 
 - Idle device: the panel/PWA asks for the authorization link once; paste it from any signed-in device.
-- Lost device: remove it from the tailnet (Tailscale admin → Machines). To end every browser session at once, delete the `client-connection/browser-session` record in `$DSH_HOME/.credentials.yaml` and restart `dsh`; every device then re-authenticates once.
+- Lost device: remove it from the tailnet (Tailscale admin → Machines), or whatever network/access layer sits in front of DSH. To end **every** browser session at once regardless of network, delete the `client-connection/browser-session` record in `$DSH_HOME/.credentials.yaml` and restart `dsh`; every device then re-authenticates once. The launch token changes on restart too, so the old QR/links stop working.
 
 ## Security model
 
@@ -39,7 +52,7 @@ Open the app or page and use DSH. Nothing else to do: every day of use the page 
 ## Install
 
 ```sh
-dsh plugin --profile web add @ttxs69/dsh-trust-device      # from npm (once published)
+dsh plugin --profile web add @ttxs69/dsh-trust-device      # from npm
 dsh plugin --profile web add /path/to/dsh-trust-device   # local checkout
 ```
 
