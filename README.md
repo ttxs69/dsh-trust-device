@@ -1,6 +1,36 @@
 # @ttxs69/dsh-trust-device
 
-A [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web plugin: a **Remote Access** panel with a QR code of the authenticated URL, **sliding cookie renewal**, and a **login page for iOS home-screen web apps** (whose cookie jar is isolated from Safari).
+**Status:** early (v0.3.x), actively maintained — interfaces may change. · [MIT](LICENSE) · [`@ttxs69/dsh-trust-device` on npm](https://www.npmjs.com/package/@ttxs69/dsh-trust-device)
+
+A [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web plugin: a **Remote Access** panel with a QR code that signs your phone in, **sliding cookie renewal** so a device you use never logs out, and a **login page for iOS Home Screen web apps**.
+
+Without it, `dsh web` prints its launch-token URL once at startup, the session cookie expires on a fixed schedule even for a daily device, and an iOS Home Screen app never sees the cookie Safari received. This plugin addresses all three without touching DSH's auth internals.
+
+## Install
+
+```sh
+dsh plugin --profile web add @ttxs69/dsh-trust-device
+```
+
+Reload the page once: **远程访问** appears at the bottom of the sidebar. `dsh web` must be reachable from the phone over HTTPS — see [Requirements](#requirements); with Tailscale this is one command.
+
+Local checkout instead: `dsh plugin --profile web add /path/to/dsh-trust-device`. The bundle patch inserts one Loader row (`inject: [connection, webServer, webApp]`) and applies without a restart; host-side changes to a linked checkout are not hot-replaced — `remove`, then `add` again.
+
+## Connect a phone
+
+**One scan is all it takes.** Computer: DSH → **远程访问** at the bottom of the sidebar. Phone: scan the QR with the camera and open the link. The page signs the phone in by itself, then:
+
+- **Browser only** (HTTP or HTTPS): tap *Use it in Safari for now*. Done.
+- **Full-screen app** (iOS/iPadOS, needs HTTPS): on that page, Safari **Share → Add to Home Screen**. The installed app signs itself in inside its own cookie jar on first launch.
+
+Copy-paste is only a fallback: the panel's **复制授权链接** is for devices you cannot scan to, **复制 PWA 安装地址** for opening the install page by hand. The page asks for a pasted link only when opened without one, or when the link expired because `dsh web` restarted — then scan the new QR.
+
+## Day to day
+
+Nothing. Every day of use the page silently renews the cookie; a device you keep using never logs out.
+
+- **Idle for 90 days**: the panel or app asks for the authorization link once; paste it from any signed-in device.
+- **Lost device**: remove it from the tailnet (Tailscale admin → Machines), or whatever network/access layer sits in front of DSH. To end **every** browser session at once, delete the `client-connection/browser-session` record in `~/.dsh/.credentials.yaml` and restart `dsh`. Restarting also rotates the launch token, so old QR codes and links stop working.
 
 ## Requirements
 
@@ -26,58 +56,12 @@ If you would rather not run a VPN-style client, pick by what you already have:
 
 Whichever you choose, set in the web profile: `web-runtime.publicUrl: https://<that-address>/` and `connection.trustedHosts: [<that-host>]`.
 
-## User flow
-
-The steps below use Tailscale hostnames; substitute your own address if you use another network.
-
-### One-time, on the computer
-
-1. Keep `dsh web` behind `tailscale serve` (tailnet only) and set in the web profile:
-   `connection.trustedHosts: [<machine>.<tailnet>.ts.net]`, `connection.cookieMaxAgeDays: 90`,
-   `web-runtime.publicUrl: https://<machine>.<tailnet>.ts.net/`.
-2. Install the plugin: `dsh plugin --profile web add @ttxs69/dsh-trust-device`. Reload the page once; a QR icon appears at the bottom of the sidebar under **远程访问**.
-
-### New phone or tablet
-
-**One scan is all it takes.** On the computer, open DSH → **远程访问** at the bottom of the sidebar, then with the phone's camera scan the QR code and open the link. The page signs the phone in by itself and then tells you what to do next:
-
-- **Just use the browser**: tap *Use it in Safari for now*. Done.
-- **Want a full-screen app (iOS/iPadOS)**: on that same page, tap Safari's **Share → Add to Home Screen**. The installed app signs itself in inside its own cookie jar on first launch, so it starts logged in. Needs HTTPS (see Requirements).
-
-No copy-paste is involved. The panel also offers **复制授权链接** for when you cannot scan (e.g. setting up a device next to you), and **复制 PWA 安装地址** for opening the install page by hand. The page only asks you to paste the link when it was opened without one, or when the link expired because `dsh web` was restarted — in that case scan the new QR.
-
-### Every day
-
-Open the app or page and use DSH. Nothing else to do: every day of use the page silently renews the cookie, so a device you keep using never logs out.
-
-### When a device has been idle for 90 days, or you lost it
-
-- Idle device: the panel/PWA asks for the authorization link once; paste it from any signed-in device.
-- Lost device: remove it from the tailnet (Tailscale admin → Machines), or whatever network/access layer sits in front of DSH. To end **every** browser session at once regardless of network, delete the `client-connection/browser-session` record in `$DSH_HOME/.credentials.yaml` and restart `dsh`; every device then re-authenticates once. The launch token changes on restart too, so the old QR/links stop working.
-
 ## Security model
 
 - The two `/api/__trust/*` routes run on the connection's shared `/api` channel: Host/Origin fence and cookie authentication run first, and only **owner** peers reach exact routes. Unauthenticated callers get `401`. The token URL is only ever shown to a browser that already holds an equivalent cookie.
 - `/__trust/pwa` and its manifest are public and serve no secret; the page only forwards a token the user pastes to DSH's own exchange route.
 - The status route decodes the browser cookie's JSON payload (`issuedAt`/`expiresAt`) for display only — the connection has already verified the signature.
 - Cookies are HttpOnly, SameSite=Strict, host-only; the signing secret never leaves DSH's credentials store.
-
-## Why
-
-`dsh web` authenticates browsers with a signed cookie (default 30 days) obtained by opening a launch-token URL that is printed once at startup. Three papercuts follow: finding that URL again later, idle and daily-driver devices expiring alike, and iOS Home Screen apps never seeing the cookie Safari received. This plugin addresses all three without touching DSH's auth internals.
-
-## Install
-
-```sh
-dsh plugin --profile web add @ttxs69/dsh-trust-device      # from npm
-dsh plugin --profile web add /path/to/dsh-trust-device   # local checkout
-```
-
-The plugin's bundle patch inserts one Loader row (`inject: [connection, webServer, webApp]`); the Plugin Manager applies it without a restart. Host-side changes to a linked checkout are not hot-replaced: run `dsh plugin --profile web remove @ttxs69/dsh-trust-device` then `add` again.
-
-## Releasing
-
-Bump `version` in `package.json`, commit, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The `release.yml` workflow checks the tag matches the package version, runs the tests, and publishes to npm via GitHub Actions Trusted Publishing (OIDC, with provenance) — no npm token is stored anywhere. CI (`npm ci`, `npm test`, `npm pack --dry-run`) runs on every push and pull request.
 
 ## Configuration
 
@@ -94,6 +78,4 @@ UI text follows DSH's language (zh/en); the install page follows the phone's lan
 - `lib/index.mjs` — host half (two authenticated routes, the public PWA page + manifest)
 - `lib/client.js` — browser half (sidebar entry, panel, embedded QR encoder: byte mode / ECC M / versions 1–10)
 - `npm test` — `test/qr.test.mjs`; `npm run test:e2e` — `test/e2e.mjs` (needs a live `dsh web` behind `tailscale serve`, a curl cookie jar in `DSH_COOKIE_JAR`, Google Chrome): every version 1–10 is byte-identical to the `qrcode` reference library at the same mask and decodes with jsQR
-- `TODO.md` — roadmap
-
-License: MIT.
+-
