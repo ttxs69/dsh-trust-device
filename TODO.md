@@ -23,6 +23,13 @@
 - [x] 2. 迁移到 TypeScript（`src/*.ts` + tsdown，`lib/` 为提交的构建产物，`npm run check` 守住产物一致）；QR 改用 `qrcode-generator`（替代手写编码器；覆盖其 Latin-1 默认编码为 UTF-8）；宿主对链接目录的 host 半边不热重载，需重启 `dsh web`。
 - [x] 3. AGENTS.md：改动前的阅读顺序、目录与边界（只改 src/、lib 是产物、宿主侧不热重载、信封由 tsdown 提供）、安全红线、唯一质量门、README 配对与四份跟踪文档分工、提交与发版规则。
 
+## 发版与治理（2026-12-04 记录）
+- [ ] 发 **0.4.0**：TypeScript 迁移 + 换 QR 库 + 安全基线，功能不变；`npm version 0.4.0` → push commit 和 tag，CI 发布（Trusted Publishing）
+- [ ] 签名 git tag（Scorecard Signed-Releases）：用已有 ssh key 做 ssh 签名；GitHub 上验证签名需把该 key 登记为 Signing Key
+- [ ] 强制 PR + review（Scorecard Code-Review）：会改变直推 main 的方式，需用户决定后再做
+- [x] `qrcode-generator` 供应链风险（Scorecard 1.5）：决定**不 vendor**，记为已知风险；缓解 = 零依赖 + 内联 + OSV + 测试覆盖其输出
+- [ ] 重启 `dsh web` 使宿主侧切到 TS 版（用户手动；不紧急，旧 host 半边兼容且 e2e 已过）
+
 ## 之后
 
 - [ ] v11+ 二维码（仅当授权 URL 显著变长；当前 ~100 字符 = v6）
