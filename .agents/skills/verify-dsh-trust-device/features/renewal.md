@@ -19,7 +19,7 @@ Preconditions:
 
 - Doctor exit 0; a context with the jar cookie.
 
-- **Whole journey.** `node .agents/skills/verify-dsh-trust-device/scripts/renew.mjs` runs the steps below and prints R0–R2; exit 0 is the pass.
+- **Whole journey.** `node .agents/skills/verify-dsh-trust-device/scripts/renew.mjs` runs the steps below and prints R0–R2 and S1–S2; exit 0 is the pass.
 - **Route behavior.** `ctx.request.get(HOST + '/api/__trust/renew', { maxRedirects: 0 })` → 302; `location` host is the DSH host. No `set-cookie` on this response.
 - **Exchange.** Follow the redirect → 200; a second `GET /api/__trust/status` shows `session.expiresAt` later than before. Playwright's `headersArray()` did not surface the exchange's `Set-Cookie` in the proven run — prove renewal by the extended `expiresAt`, not by the header.
 - **Session read.** `GET /api/__trust/status` → `session.remainingDays` (fractional days), `renewAfterElapsedDays`.
@@ -28,6 +28,6 @@ Preconditions:
 
 ## Gotchas
 
-- Silent renewal (`renewSilently`, `src/client.ts:117-132`) needs a day of elapsed use and cannot be observed in one run; it is browser-side logic no host-side test covers.
+- Silent renewal is observable without waiting: the trigger is `elapsedDays(session) >= renewAfterElapsedDays` computed on the client from `status.session` (`src/client.ts:117-132`). `renew.mjs` section S rewrites `session.issuedAt` back 3 days in the `/api/__trust/status` response (page-side only) and counts `/api/__trust/renew` requests: 0 with a fresh session (S1), exactly 1 with the aged one (S2). This proves the trigger, not the server honoring it — R1c proves that.
 - 剩余天数 and 立即续期 only render when `status.session` is non-null (`src/client.ts:337-345`); with no session the 更多 assertion must be reported as unreachable, not weakened.
 - Not part of `npm run test:e2e`; the helper above is the harness.

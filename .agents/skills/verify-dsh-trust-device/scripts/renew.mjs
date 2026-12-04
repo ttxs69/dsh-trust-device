@@ -88,6 +88,41 @@ try {
   const days = more.match(/剩余 \d+ 天|\d+ more days/)
   say('R2 更多 shows remaining days: ' + (days ? days[0] : 'NOT FOUND — ' + more.slice(0, 200)))
   if (!days) throw new Error('remaining days not shown under 更多')
+
+  // --- S: silent renewal trigger. The threshold is whole days, so instead of waiting we make the
+  // page believe the cookie is 3 days old: rewrite session.issuedAt in the status response only.
+  const ctxS = await browser.newContext({ viewport: { width: 1024, height: 800 } })
+  await ctxS.addCookies([{ name, value, domain, path: '/', httpOnly: true, sameSite: 'Strict' }])
+  const pageS = await ctxS.newPage()
+  const renewCalls = []
+  pageS.on('request', r => {
+    if (new URL(r.url()).pathname === '/api/__trust/renew') renewCalls.push(r.url().includes('build='))
+  })
+  const shift = { days: 0 }
+  await ctxS.route(/\/api\/__trust\/status/, async route => {
+    const res = await route.fetch()
+    const json = await res.json()
+    if (json.session && shift.days) json.session.issuedAt -= shift.days * 86_400_000
+    await route.fulfill({ response: res, json })
+  })
+  await pageS.goto(HOST + '/')
+  await pageS.waitForSelector('button[title="远程访问"], button[title="Remote access"]', {
+    state: 'attached',
+    timeout: 20000,
+  })
+  await pageS.waitForTimeout(1500)
+  say('S1 fresh cookie (0 days old): silent renew calls=' + renewCalls.length)
+  renewCalls.length = 0
+  shift.days = 3
+  await pageS.reload()
+  await pageS.waitForSelector('button[title="远程访问"], button[title="Remote access"]', {
+    state: 'attached',
+    timeout: 20000,
+  })
+  await pageS.waitForTimeout(1500)
+  say('S2 cookie reported 3 days old (status rewritten in-page only): silent renew calls=' + renewCalls.length)
+  if (renewCalls.length !== 1) throw new Error('expected exactly one silent renew call with an aged session')
+  say('silent renewal OK')
   say('renewal OK')
 } finally {
   await browser.close()
