@@ -4,6 +4,8 @@
 
 ## 2026-12-04
 
+- **发布** `0.4.0` 经 CI（OIDC + provenance）。tag 未签名（ssh 签名 key 登记需 `gh auth refresh -s admin:ssh_signing_key` 的浏览器确认，用户不在电脑旁，留待下次）。
+- **事件** 第一次 `v0.4.0` 的 Release 工作流因 Biome 格式错误（TODO.md 表格）失败——提交前没跑 `npm run check`；重打 tag 后通过。
 - **决策** 供应链基线对齐 OpenSSF Scorecard：Dependabot、CodeQL、OSV、Scorecard 发布、action 固定 SHA、分支保护（仅禁 force-push/删除，不强制 PR）、SECURITY.md。未做：签名 tag（Signed-Releases）、强制 PR review（Code-Review）、CII 徽章。
 - **发现** `google/osv-scanner-action` v2 的子目录是 `osv-scanner-action/`（不是旧的 `scanner/`），固定 SHA 要指向 tag 对象解引用后的 commit。
 - **数据** `qrcode-generator` 周下载 ~995 万、零依赖；`qrcode` ~4290 万但依赖 Node 向包；Nayuki 转发包 2.9 万/0.25 万。OpenSSF Scorecard：`qrcode-generator` 1.5（无 CI/无分支保护/无签名发布）。
