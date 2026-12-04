@@ -29,7 +29,6 @@
 - [x] 0. correct 审查：hook + check:pack + README 标签检查 + bundle 形状测试，各一个提交；未自动化的规则列在 AGENTS.md 规则表末行
 
 - [x] 发 **0.4.0**：已由 CI（Trusted Publishing + provenance）发布，tag `v0.4.0`，GitHub Release 已建。
-- [ ] 签名 git tag（Scorecard Signed-Releases）：等用户网络恢复后做——`gh auth refresh -h github.com -s admin:ssh_signing_key`（需浏览器确认）→ `gh ssh-key add ~/.ssh/id_ed25519.pub --type signing` → 本地 `git config gpg.format ssh` + `user.signingkey ~/.ssh/id_ed25519.pub` → 下次发版用 `git tag -s`
 - [x] `qrcode-generator` 供应链风险（Scorecard 1.5）：决定**不 vendor**，记为已知风险；缓解 = 零依赖 + 内联 + OSV + 测试覆盖其输出
 - [x] 重启 `dsh web`：已迁到 LaunchAgent（见 EVENTS）。0.4.1 的 pwa 页修复需再 restart 一次加载
 - [x] `regPublic` 热重载：在重启后的宿主上实测干净（无 duplicate）；之前的 duplicate 来自旧进程遗留泄漏，结论已在 EVENTS 更正
@@ -48,6 +47,7 @@
 - v11+ 二维码：授权 URL ~100 字符 = v6，够用；URL 显著变长时再议
 - vendor `qrcode-generator`：见上方供应链条目
 - 强制 PR + review：单人仓库靠 pre-commit + CI；有第二个贡献者时再开
+- 签名 git tag（Scorecard Signed-Releases）：发布走 OIDC Trusted Publishing + provenance，tag 不在信任链上，签它只是加分项。有第二个能 push tag 的人、或发布改回本地 `npm publish` 时再做
 
 （压缩后继续用）
 

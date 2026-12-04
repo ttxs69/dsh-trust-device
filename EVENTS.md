@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- **决策 · 不签名 git tag**。Scorecard Signed-Releases 防的是「有人以维护者身份 push tag 冒充发布」，但本仓库发布链是 OIDC Trusted Publishing + provenance，tag 不在信任链上，签它只是分数。重开条件：出现第二个能 push tag 的人，或发布改回本地 `npm publish`。
 - **决策 · 不做设备管理，插件定位为「Tailscale 用户的极简扫码登录」**。第一性原理：这个插件的信任边界是网络层——能连到 `dsh web` 的只有 tailnet 成员。丢了设备在 Tailscale 后台移除，比插件内撤销更彻底（所有 tailnet 服务一起断），且不需要插件再建一套身份体系。dsh-mobile 等需要自己做设备管理，正因为它们不依赖 Tailscale。7 个竞品源码调研证实：按设备撤销 = 自签凭据 + 开网关端口，是另一个量级，且与 dsh-mobile 正面重叠。README 两侧重写为一致叙事：顶部引语说明前提（已有 Tailscale）和三不做（不开端口/不碰鉴权/零依赖）；新增「为什么是极简」；「什么时候不用它」指向 dsh-mobile 等三个方案；安全模型加「信任边界」段；常见问题加「丢手机怎么踢下线」。删掉开发节里过时的「生产 profile 开 hmr.root」。
 - **调研 · 7 个「可撤销设备」插件的鉴权层（读源码）**：dsh-mobile、dsh-device-auth、sorsama/deepseek-harness-relay、JUANWANG/dsh-full-remote、BotonJ/dsh-remote-link、Bernardxu/dsh-mobile-gate、zhu1090093659/dsh-web-ui(remote-web-ui)。**全部**是同一架构，无一例外：① 独立监听端口（自己的 `createServer`），② 自签设备凭据（HMAC cookie / `dsh_dev_` token / `dsh_relay_device`），③ 服务端用 `authenticatedUrl()` 换取并持有 DSH 的浏览器 cookie，④ 以该 cookie 回环代理到 3080，⑤ 撤销 = 删自己的记录。手机上从未出现 DSH cookie。没有一个是「用 DSH 的 cookie 再撤销它」。附带发现：full-remote 的 proxy.ts:313 专门为 `/api/commands/execute` 放宽首字节超时，注明 `/compact` 是长请求——它和我们 Discussion #14903 撞到的是同一面墙，但它有代理层可以缓解，我们没有。
 - **调研 · 竞品怎么做撤销（读源码，不是 README）**：dsh-mobile 和 dsh-device-auth 都**不撤销 DSH 的 cookie**——手机上根本没有 DSH cookie。dsh-mobile：独立网关端口（3443/3444）+ 自己的 `AccessController`（自签 token、`devices.json`、session/renew/evict）+ 以本机操作者身份回环代理到 3080；手机凭据是插件签的，所以插件能撤。dsh-device-auth：包装 `authorizeConnect`，自签 `dsh_dev_` token 换成真 launch token。
