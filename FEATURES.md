@@ -24,4 +24,4 @@
 | 安全与供应链基线：Dependabot、CodeQL、OSV、Scorecard 发布、action 固定 SHA、SECURITY.md                               | 可用 | `.github/`                                                      | CI 每次 push 跑 OSV；Scorecard 每周                      |
 | 验证技能 `.agents/skills/verify-dsh-trust-device/`：doctor 预检 + 4 个功能的 Playwright 驾驭配方 + 证据规范           | 可用 | `scripts/verify-doctor.sh`、`features/*.md`                     | 对真实宿主跑过 `npm run test:e2e`，证据在 `/tmp/pw-*`    |
 | 配置 schema（`@deepseek-ai/schemastery`）：`renewAfterElapsedDays` 0.25–365、默认 1，非法值在加载时失败而不是静默回退 | 可用 | `src/index.ts` `Config`                                         | `test/apply.test.ts`                                     |
-| v11+ 二维码                                                                                                           | 计划 | 仅当授权 URL 显著变长                                           | —                                                        |
+| v11+ 二维码                                                                                                           | 不做 | 仅当授权 URL 显著变长                                           | —                                                        |
