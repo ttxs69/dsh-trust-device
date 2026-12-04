@@ -4,12 +4,15 @@ A [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web 
 
 ## Requirements
 
-The plugin is network-agnostic: it does not call Tailscale (or any other VPN) and only builds links from the address DSH advertises. What it does need is for that address to be **HTTPS** and reachable from the phone:
+The plugin is network-agnostic: it does not call Tailscale (or any other VPN) and only builds links from the address DSH advertises.
 
-- DSH's session cookie is `Secure`, and iOS only installs a Home Screen web app from a secure context. Over plain `http://` the QR still opens the page, but the cookie is dropped and **Add to Home Screen gives a browser bookmark, not a signed-in app**. A LAN IP (`http://192.168.x.x:3080`) therefore does not work.
-- The authorization link **is** a login credential. Prefer an address only your own devices can reach.
+**Browser-only use works over plain `http://`** (for example `http://192.168.x.x:3080` on a LAN): DSH's session cookie is `HttpOnly; SameSite=Strict` and only carries `Secure` when DSH's own listener terminates TLS, so sign-in, the QR and sliding renewal all work. What does *not* work without HTTPS:
 
-Recommended: [Tailscale](https://tailscale.com) (`tailscale serve --bg http://127.0.0.1:3080`) — HTTPS with a valid certificate, reachable only from your tailnet, nothing exposed to the public internet. Any equivalent works: a private WireGuard/ZeroTier network plus your own HTTPS reverse proxy, or a public domain behind Caddy/nginx — in that case DSH is reachable by anyone and the launch token is the only gate, so put an identity layer (e.g. Cloudflare Access) in front of it.
+- **iOS Home Screen app (PWA).** Web-app manifests need a secure context; over `http://`, Add to Home Screen gives a bookmark-like shortcut, not a standalone app.
+- **Copy buttons.** `navigator.clipboard` is secure-context-only; select the link manually instead.
+- **Transport privacy.** The token and cookie travel in clear text. Fine on a trusted LAN, not over the internet.
+
+**HTTPS is required for the PWA flow.** Recommended: [Tailscale](https://tailscale.com) (`tailscale serve --bg http://127.0.0.1:3080`) — a valid certificate, reachable only from your tailnet, nothing exposed to the public internet. Any equivalent works: a private WireGuard/ZeroTier network plus your own HTTPS reverse proxy, or a public domain behind Caddy/nginx — in that case DSH is reachable by anyone and the launch token is the only gate, so put an identity layer (e.g. Cloudflare Access) in front of it.
 
 Whichever you choose, set in the web profile: `web-runtime.publicUrl: https://<that-address>/` and `connection.trustedHosts: [<that-host>]`.
 
@@ -26,8 +29,8 @@ The steps below use Tailscale hostnames; substitute your own address if you use 
 
 ### New phone or tablet (any device with Tailscale on)
 
-- **Safari / any browser**: open the computer's panel → **复制授权链接** → open it on the phone, or scan the QR with the camera. Done. Add to Home Screen from *this* page if you like a full-screen app — on iOS that Home Screen app has its own cookie jar, so see the next point.
-- **iPhone / iPad Home Screen app (PWA)**: open `https://<machine>.<tailnet>.ts.net/__trust/pwa` in Safari (the panel's **复制 PWA 安装地址**). It says the device is not signed in → paste the authorization link → it enters the GUI → then **Share → Add to Home Screen from that page**. The installed app now signs itself in inside its own jar.
+- **Safari / any browser** (HTTP or HTTPS): open the computer's panel → **复制授权链接** → open it on the phone, or scan the QR with the camera. Done. Add to Home Screen from *this* page if you like a full-screen app — on iOS that Home Screen app has its own cookie jar, so see the next point.
+- **iPhone / iPad Home Screen app (PWA)** (needs HTTPS): open `https://<machine>.<tailnet>.ts.net/__trust/pwa` in Safari (the panel's **复制 PWA 安装地址**). It says the device is not signed in → paste the authorization link → it enters the GUI → then **Share → Add to Home Screen from that page**. The installed app now signs itself in inside its own jar.
 
 ### Every day
 
