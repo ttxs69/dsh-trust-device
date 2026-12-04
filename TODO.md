@@ -30,30 +30,29 @@
 
 - [x] 发 **0.4.0**：已由 CI（Trusted Publishing + provenance）发布，tag `v0.4.0`，GitHub Release 已建。
 - [ ] 签名 git tag（Scorecard Signed-Releases）：等用户网络恢复后做——`gh auth refresh -h github.com -s admin:ssh_signing_key`（需浏览器确认）→ `gh ssh-key add ~/.ssh/id_ed25519.pub --type signing` → 本地 `git config gpg.format ssh` + `user.signingkey ~/.ssh/id_ed25519.pub` → 下次发版用 `git tag -s`
-- [ ] 强制 PR + review（Scorecard Code-Review）：会改变直推 main 的方式，需用户决定后再做
 - [x] `qrcode-generator` 供应链风险（Scorecard 1.5）：决定**不 vendor**，记为已知风险；缓解 = 零依赖 + 内联 + OSV + 测试覆盖其输出
 - [x] 重启 `dsh web`：已迁到 LaunchAgent（见 EVENTS）。0.4.1 的 pwa 页修复需再 restart 一次加载
-- [ ] （旧条目）重启 `dsh web`：宿主模块已热替换到 0.4.0，但 `/__trust/pwa` 与 manifest 仍由旧 handler 服务（见 EVENTS 2026-12-04 HMR 条）。重启后可用 LaunchAgent（`~/.dsh/bin/dsh-web-service.sh install`）。
 - [x] `regPublic` 热重载：在重启后的宿主上实测干净（无 duplicate）；之前的 duplicate 来自旧进程遗留泄漏，结论已在 EVENTS 更正
-- [x] 开发循环：README 两侧写入 `hmr.root` + `tsdown --watch`；profile patch 已开 root
+- [x] 开发循环：README 两侧写入 `hmr.root` + `tsdown --watch`；生产 profile 的 root 后来已移除（见 AGENTS.md）
 - [x] 配置 schema：`@deepseek-ai/schemastery@^3.19`（官方、MIT、周下载 142 万、依赖 cosmokit + standard-schema/spec）
-- [ ] （旧条目）`regPublic` 对热重载不安全：新 apply 先于旧 effect 释放。候选修法：注册失败时在旧实例卸载后重试一次（`setTimeout`），重启后在受控环境下验证；或向上游确认 `_reload` 顺序是否应先卸载
-- [ ] 开发循环：`tsdown --watch` + `dsh-client-hmr`（客户端原地替换）；把 `CLIENT_BUILD` 自愈降为兜底并在 README 说明
-- [ ] 配置 schema：用 `@deepseek-ai/schemastery` 定义 `Config`（config 文档"配置错误要响亮"）；引入首个运行时依赖前走供应链基线
 
 ## 之后
 
 - [x] README Copy address 事实错误已修（`b1e681e`）：它复制不带 token 的 `advertisedUrl`，给已登录设备用，不能打开安装页
 - [x] 推送 main（2026-12-04 15:2x，c2ac2d7..b1e681e）
 - [x] 开发循环最终形态：`npm run dev` + `dev.patch.yml`；个人 skill `dsh-plugin-dev` 记录通用流程
-- [ ] 用 `/maintain-verification-skill` 定期核对 `.agents/skills/verify-dsh-trust-device/features/` 与代码一致（上次：2026-12-04，4/4 覆盖，改 9 处）
+- [ ] 改 `src/` 后或 2026-12-11 后，跑一次 `/maintain-verification-skill` 核对 `.agents/skills/verify-dsh-trust-device/features/`（上次：2026-12-04，4/4 覆盖，改 9 处）
 
-- [ ] v11+ 二维码（仅当授权 URL 显著变长；当前 ~100 字符 = v6）
+## 不做
+
+- v11+ 二维码：授权 URL ~100 字符 = v6，够用；URL 显著变长时再议
+- vendor `qrcode-generator`：见上方供应链条目
+- 强制 PR + review：单人仓库靠 pre-commit + CI；有第二个贡献者时再开
 
 （压缩后继续用）
 
-- DSH web 进程由用户在 fish 终端手动启动（pid 81856，2026-12-04 08:44），launch token 只在该终端；服务端验证用已签发 cookie：`-b /tmp/dsh-cookie7.txt`（对 ts.net 主机名有效，跨 DSH 重启有效）
-- 已链接包的 host 侧改动 HMR 不替换：必须 remove + add；改 `~/.dsh/profiles/web/cordis.patch.yml` 的 connection 配置会 HMR 重载 connection 并断开当前会话
+- DSH web 由 LaunchAgent `com.sarace.dsh-web` 管理（`~/.dsh/bin/dsh-web-service.sh restart|status`），launch token 只在启动环境；服务端验证用已签发 cookie：`-b /tmp/dsh-cookie7.txt`（对 ts.net 主机名有效，跨 DSH 重启有效）
+- 已链接包的 host 侧改动在宿主重启前不生效（remove + add 也不触发重组合）；改 `~/.dsh/profiles/web/cordis.patch.yml` 的 connection 配置会 HMR 重载 connection 并断开当前会话
 - 不要用后台 `terminal_send` 控制 pty 里的前台进程（作业结束会 SIGTERM 它）；本地首发用 `nohup script -q <log> npm publish --access public </dev/null &`，从日志里取 auth/cli 链接给用户；本地不能加 `--provenance`
 - DERP：900 sg（derp.huisa.win）、901 hz（derp-hz.huisa.win:8443，阿里云杭州 218.244.143.45，自建 LE 证书 acme.sh DNS-01，cron 续期）；两端 home DERP = hz；40 分钟监控零翻动
 - Playwright 可用：`createRequire('/Users/sarace/jobsync/package.json')` + `chromium.launch({channel:'chrome', args:['--no-proxy-server']})`
