@@ -46,7 +46,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
-    "@types/node": "^22",
+    "@types/node": "^26",
     "@types/react": "^19.3.3",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
