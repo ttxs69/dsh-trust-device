@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- **供应链与安全基线**（`aed136f`、`30feacd`）：Dependabot（npm + actions，周更）；CI 加 OSV 扫描（`npm audit` 0、OSV 0）；CodeQL `security-extended`（push/PR/周更）；OpenSSF Scorecard 发布到 scorecard.dev；所有 action 按 commit SHA 固定；`main` 禁止 force-push 和删除；`SECURITY.md`（私下报告渠道 + 漏洞范围）。本地 Scorecard：本仓库 6.0（新仓库固有项：Maintained/Contributors/Code-Review=0），`qrcode-generator` 1.5（无 CI/无签名发布的个人仓库风格；零依赖、代码稳定、已内联、OSV 干净作为缓解）。
 - **工程化第 3 步：AGENTS.md**。按 writing-for-agents 的结构写：步骤（改动前读什么）→ 参考（边界/红线/质量门/文档配对/发版），四份跟踪文档各有明确分工和“每次提交至少更新一份”的规则。
 - **工程化第 2 步：TypeScript 迁移**。`src/index.ts` / `src/client.ts` / `src/pwa-page.ts`，tsconfig 对齐 `dsh-usage-state`（strict + noUncheckedIndexedAccess），tsdown 产出 `lib/index.js`（ESM）和 `lib/client.js`（模块加载器信封）；`npm run check` 加入 typecheck、build、`verify:artifacts`。QR 编码器从手写 290 行换成 `qrcode-generator`（打进 bundle，61 KB / gzip 14 KB），测试改为 jsQR 解码 + 尺寸断言，新增 `apply.test.ts` 用假宿主覆盖路由/状态/manifest/Cookie 解析。真实宿主 e2e 通过。
 - **发现并修复**：`qrcode-generator` 默认 `stringToBytes` 是 Latin-1，非 ASCII 会被破坏——client 里覆盖为 UTF-8；面板主题色原先按写死的中文 title 找按钮，英文界面下会失配——改为按当前语言的 title 查找。

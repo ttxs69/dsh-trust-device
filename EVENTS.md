@@ -4,6 +4,9 @@
 
 ## 2026-12-04
 
+- **决策** 供应链基线对齐 OpenSSF Scorecard：Dependabot、CodeQL、OSV、Scorecard 发布、action 固定 SHA、分支保护（仅禁 force-push/删除，不强制 PR）、SECURITY.md。未做：签名 tag（Signed-Releases）、强制 PR review（Code-Review）、CII 徽章。
+- **发现** `google/osv-scanner-action` v2 的子目录是 `osv-scanner-action/`（不是旧的 `scanner/`），固定 SHA 要指向 tag 对象解引用后的 commit。
+- **数据** `qrcode-generator` 周下载 ~995 万、零依赖；`qrcode` ~4290 万但依赖 Node 向包；Nayuki 转发包 2.9 万/0.25 万。OpenSSF Scorecard：`qrcode-generator` 1.5（无 CI/无分支保护/无签名发布）。
 - **决策** 放弃手写 QR 编码器，改用 `qrcode-generator@2`（官方维护、MIT、零依赖、自带类型）。注意 npm 上的 `qrcodegen` 是同名占位包（0.0.1，非 Nayuki），Nayuki 本体没有官方 npm 包。
 - **发现** `qrcode-generator` 默认 `stringToBytes` 为 Latin-1（charCodeAt & 0xff），非 ASCII 会损坏；client 覆盖为 UTF-8。
 - **发现** tsdown 的 banner 已提供 `__ModuleLoader__.load` 信封；源文件再手写一层会导致双信封、正文被 tree-shake 掉（bundle 只剩 `require("react")`）。
