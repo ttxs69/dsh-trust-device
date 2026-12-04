@@ -1,0 +1,27 @@
+# Development overlay: run this checkout's host half straight from src/ in a separate DSH
+# profile, without building and without touching the production profile.
+#
+#   npm run dev            = dsh --patch dev.patch.yml --profile dev --from-default-profile web --port 3099 --no-open
+#
+# - The dev profile is disposable: --from-default-profile recreates it from the web template on every
+#   run (the template does not include this bundle; the overlay below adds it). Never customize it.
+
+# - --patch must come BEFORE --profile (the CLI rejects it afterwards).
+# - src/index.ts is imported directly (Node type stripping); dsh-hmr reloads it on every edit.
+# - The browser half still comes from lib/client.js (resolved through package.json exports["./client"]),
+#   so run `npx tsdown --watch` alongside when editing src/client.ts.
+# - The dev profile shares ~/.dsh sessions and credentials with the production instance but listens
+#   only on 127.0.0.1:3099; tailscale serve keeps pointing at 3080.
+- insert:
+    - id: trust-device
+      name: /Users/sarace/dev/dsh-trust-device/src/index.ts
+      inject:
+        - connection
+        - webServer
+        - webApp
+      config:
+        renewAfterElapsedDays: 1
+- id: hmr
+  config:
+    root:
+      - /Users/sarace/dev/dsh-trust-device/src

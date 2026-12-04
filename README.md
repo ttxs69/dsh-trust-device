@@ -148,4 +148,4 @@ TypeScript, built with [tsdown](https://tsdown.dev); `lib/` holds the committed 
         - /absolute/path/to/dsh-trust-device/lib
   ```
 
-  `dsh plugin remove` + `add` does neither: it only edits the profile's dependencies.
+- `npm run dev` — the supported loop for host-side work: a disposable `dev` profile on `127.0.0.1:3099` (`dev.patch.yml`) that imports `src/index.ts` directly and reloads it on every edit, next to the production instance on 3080. The browser half still needs `lib/client.js`, so keep `npx tsdown --watch` running.

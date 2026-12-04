@@ -148,4 +148,4 @@ TypeScript，用 [tsdown](https://tsdown.dev) 构建；`lib/` 是提交进仓库
         - /absolute/path/to/dsh-trust-device/lib
   ```
 
-  `dsh plugin remove` + `add` 两样都做不到：它只改 profile 的依赖。
+- `npm run dev` —— 宿主侧开发的正规循环：一次性的 `dev` profile 跑在 `127.0.0.1:3099`（`dev.patch.yml`），直接 import `src/index.ts` 并在每次编辑后重载，与 3080 上的生产实例并存。浏览器侧仍来自 `lib/client.js`，所以同时跑着 `npx tsdown --watch`。

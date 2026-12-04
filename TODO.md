@@ -45,6 +45,7 @@
 
 - [x] README Copy address 事实错误已修（`b1e681e`）：它复制不带 token 的 `advertisedUrl`，给已登录设备用，不能打开安装页
 - [x] 推送 main（2026-12-04 15:2x，c2ac2d7..b1e681e）
+- [x] 开发循环最终形态：`npm run dev` + `dev.patch.yml`；个人 skill `dsh-plugin-dev` 记录通用流程
 - [ ] 用 `/maintain-verification-skill` 定期核对 `.agents/skills/verify-dsh-trust-device/features/` 与代码一致（上次：2026-12-04，4/4 覆盖，改 9 处）
 
 - [ ] v11+ 二维码（仅当授权 URL 显著变长；当前 ~100 字符 = v6）

@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- **决策** 开发循环定为独立 profile：`npm run dev` = `dsh --patch dev.patch.yml --profile dev --from-default-profile web --port 3099 --no-open`，overlay 以绝对路径直接 import `src/index.ts`（Node type stripping），`hmr.root` 指向 `src/`。实测：22 秒内就位，touch 即重载，面板入口正常，与生产实例并存。坑：`--patch` 必须在 `--profile` 前；profile 不存在要先 `--from-default-profile`。生产 profile 的 root 已移除（每次 `npm run check` 都会热替换生产插件，得不偿失）。
 - **更正** 之前把"duplicate exact route"归因于 `Fiber._reload` 先执行新 apply 再卸载旧 effect——**错**。在重启后的干净宿主上开 `hmr.root` 重建两次：fetch 路由与公开精确路由全部重新注册，served 页面与 `PWA_HTML` 一致。旧进程里的 duplicate 是它一天 87 次 apply（含 `ctx.effect` 之前的代码路径）遗留的泄漏。
 - **决策** 引入 `@deepseek-ai/schemastery`（首个运行时依赖）定义 `Config`：`renewAfterElapsedDays` 限 0.25–365、默认 1，非法值加载即失败。供应链核查：官方 scope、MIT、周下载 142 万、两个小依赖。行为变化（原先静默回退 1）→ 发 0.5.0。
 - **故障** 浏览器半边在 scoped 包名下从未正确注册：`dsh-client-modules` 用 **npm 包名**作 graph row id（`@ttxs69/dsh-trust-device`），我们的 bundle 却以 `id: "dsh-trust-device"` 调 `__ModuleLoader__.load`。结果 row 永远"未注册"→ 浏览器再拉单资源 URL 执行第二遍 → `duplicate factory registration`，面板入口不出现。改名（`29a6176`）以来一直如此，宿主重启后才在干净状态下复现。修复：tsdown 的 banner id 改为读 `package.json#name`；`test/bundle.test.ts` 断言 id 等于包名。`CLIENT_BUILD` → 2026-12-04.7。发 0.4.2。
