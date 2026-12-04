@@ -32,7 +32,7 @@ Full journey (fresh-jar install flow, panel, manifest, self-heal, contrast), 30�
 npm run test:e2e          # = node test/e2e.mjs ; honors DSH_COOKIE_JAR, DSH_PLAYWRIGHT
 ```
 
-Single feature: start at `features/README.md`, then the feature file for exact steps and selectors. Launch pattern for an ad-hoc journey:
+Single feature: start at `features/README.md`, then the feature file for exact steps and selectors (renewal has its own helper, see Helpers). Launch pattern for an ad-hoc journey:
 
 ```js
 import { createRequire } from 'node:module'
@@ -51,8 +51,8 @@ Stable handles (match both locales; DSH picks the UI language):
 
 - Sidebar entry: `button[title="远程访问"], button[title="Remote access"]`
 - Panel: `[role=dialog]`; QR: `[role=dialog] canvas`; expand: text `更多` / `More`
-- Install page signed-in marker: text `已登录`; manifest link: `link[rel=manifest]`
-- Status: `GET /api/__trust/status` (cookie required); renew: `GET /api/__trust/renew` → 302 to the authenticated URL with a fresh `Set-Cookie`
+- Install page signed-in marker: text `这台设备已登录` (`This device is signed in` on an `en` locale); manifest link: `link[rel=manifest]` (injected after the exchange)
+- Status: `GET /api/__trust/status` (cookie required; the panel adds `?build=…&ua=…`); renew: `GET /api/__trust/renew` → 302 to the authenticated URL — DSH re-issues the cookie on the redirect target, so prove renewal by `session.expiresAt` moving, not by a header
 
 ## Evidence
 
@@ -70,3 +70,4 @@ Stable handles (match both locales; DSH picks the UI language):
 ## Helpers
 
 - `scripts/verify-doctor.sh` — the preflight above; exit 0/1, one line per check.
+- `.agents/skills/verify-dsh-trust-device/scripts/renew.mjs` — drives Sliding renewal end to end (R0–R2), writes `/tmp/pw-renew.log`: `node .agents/skills/verify-dsh-trust-device/scripts/renew.mjs`

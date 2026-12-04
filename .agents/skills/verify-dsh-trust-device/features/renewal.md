@@ -1,17 +1,17 @@
 # Sliding renewal
 
-Each day the device uses DSH the panel silently re-issues the session cookie (`renewAfterElapsedDays`, default 1); the user can also press 立即续期. The panel shows how many days remain.
+Each day the device uses DSH the panel silently re-issues the session cookie (`renewAfterElapsedDays`, default 1); the user can also press 立即续期. 更多 shows how many days remain (only when the device holds a session cookie).
 
 ## Sub-features
 
 - `renew-silent` the panel renews on use once the elapsed threshold passes.
 - `renew-manual` 立即续期 in 更多 calls `GET /api/__trust/renew`.
-- `renew-302` the route answers 302 to the authenticated URL with a fresh `Set-Cookie`.
+- `renew-302` the route answers 302 to the authenticated URL. The plugin sets no cookie itself; DSH's index exchange on the redirect target re-issues it (`src/index.ts:188-193`; `src/client.ts:109-116` follows the redirect).
 - `renew-days` 更多 shows remaining days from `status.session`.
 
 ## How to get to it (user POV)
 
-- Nothing to do for silent renewal. Manual: panel → 更多 → 立即续期.
+- Nothing to do for silent renewal. Manual: panel → 更多 → 立即续期 / Renew now.
 
 ## Driving it with Playwright
 
@@ -19,13 +19,15 @@ Preconditions:
 
 - Doctor exit 0; a context with the jar cookie.
 
-- **Route behavior.** `ctx.request.get(HOST + '/api/__trust/renew', { maxRedirects: 0 })` → 302, `location` is an authenticated URL, headers include `set-cookie` for `dsh-auth-`.
-- **Session read.** `GET /api/__trust/status` → `session` carries remaining days; `renewAfterElapsedDays` is present.
-- **Panel display.** Open the panel (panel.md), click 更多: text matches `/剩余 \d+ 天|\d+ more days/`.
-- **Proof.** Save the 302 headers with cookie values redacted and the 更多 text, under label R1.
+- **Whole journey.** `node .agents/skills/verify-dsh-trust-device/scripts/renew.mjs` runs the steps below and prints R0–R2; exit 0 is the pass.
+- **Route behavior.** `ctx.request.get(HOST + '/api/__trust/renew', { maxRedirects: 0 })` → 302; `location` host is the DSH host. No `set-cookie` on this response.
+- **Exchange.** Follow the redirect → 200; a second `GET /api/__trust/status` shows `session.expiresAt` later than before. Playwright's `headersArray()` did not surface the exchange's `Set-Cookie` in the proven run — prove renewal by the extended `expiresAt`, not by the header.
+- **Session read.** `GET /api/__trust/status` → `session.remainingDays` (fractional days), `renewAfterElapsedDays`.
+- **Panel display.** Open the panel (panel.md) at ≥1024 px, click 更多: text matches `/剩余 \d+ 天|\d+ more days/` (days are floored).
+- **Proof.** `/tmp/pw-renew.log` (R0–R2, cookie values redacted).
 
 ## Gotchas
 
-- Silent renewal needs a day of elapsed use and cannot be observed in one run; the route is verified here, the trigger wiring in `test/apply.test.ts`.
-- Redact `set-cookie` values before pasting anywhere.
-- Not yet in `test/e2e.mjs`; drive ad hoc or extend the e2e with an R section.
+- Silent renewal (`renewSilently`, `src/client.ts:117-132`) needs a day of elapsed use and cannot be observed in one run; it is browser-side logic no host-side test covers.
+- 剩余天数 and 立即续期 only render when `status.session` is non-null (`src/client.ts:337-345`); with no session the 更多 assertion must be reported as unreachable, not weakened.
+- Not part of `npm run test:e2e`; the helper above is the harness.
