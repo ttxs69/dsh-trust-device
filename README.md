@@ -64,7 +64,7 @@ Local checkout instead: `dsh plugin --profile web add /path/to/dsh-trust-device`
 - **Browser only** (HTTP or HTTPS): tap _Use it in Safari for now_. Done.
 - **Full-screen app** (iOS/iPadOS, needs HTTPS): on that page, Safari **Share → Add to Home Screen**. The installed app signs itself in inside its own cookie jar on first launch.
 
-Copy-paste is only a fallback: the panel's **Copy QR link** (zh: 复制二维码链接) is for devices you cannot scan to, **Copy address** (zh: 复制访问地址) for opening the install page by hand. The page asks for a pasted link only when opened without one, or when the link expired because `dsh web` restarted — then scan the new QR.
+Copy-paste is only a fallback: the panel's **Copy QR link** (zh: 复制二维码链接) is for devices you cannot scan to, **Copy address** (zh: 复制访问地址) is the plain DSH address without a token — for a device that is already signed in, not for the install page. The page asks for a pasted link only when opened without one, or when the link expired because `dsh web` restarted — then scan the new QR.
 
 ## Day to day
 
