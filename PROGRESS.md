@@ -4,6 +4,11 @@
 
 ## 2026-12-04
 
+- **定位收敛：极简、Tailscale-first 的扫码登录，不做设备管理**（`934df04`、`029fa06`、`2cab0e7`）。起因：立项前没查生态，mydsh.dev 上同赛道已有 dsh-mobile（配对 + 设备管理 + 推送）、dsh-pocket、ds-harness-remote 等千星级项目。读了 7 个「可撤销设备」插件的源码后确认：可撤销 = 自建鉴权层 + 独立端口 + 回环代理，等于重写一个网关类插件；本插件的信任边界在网络层，丢设备去 Tailscale 后台移除更彻底。README/README.zh 全局重写（12 个 H2，新增「为什么是极简」），FEATURES/TODO 同步，AGENTS.md 加「动手前先查同类」规则。顺带决定不签名 git tag（发布走 OIDC，tag 不在信任链上）。
+- **发布 0.5.0**（`2755fec`，tag `v0.5.0`）：`renewAfterElapsedDays` 改由 `@deepseek-ai/schemastery` 的 `Config` 校验（限 0.25–365，非法值加载即失败），首个运行时依赖；文档记录宿主 HMR 的实际行为（模块会重载，public exact 路由不会）。
+- **发布 0.4.2**（`bae5112`）：浏览器 bundle 一直注册在错误的 graph row id 下（用了目录名而非 npm 包名），改名后从未真正生效；改为按包名注册。
+- **发布 0.4.1**（`373cf8b`）：PWA 安装页内联脚本因英文文案里未转义的单引号整体语法错误，页面不动；自 i18n 提交起就坏了，是宿主一直跑着旧页面掩盖了问题。修掉并在测试里解析内联脚本。两个 0.4.x bug 都在切到 LaunchAgent 真正重启宿主后一小时内暴露，教训见 EVENTS。
+- **开发循环定稿**（`8c77cc6`）：`npm run dev` = 独立 profile + `dev.patch.yml` + tsdown watch；生产 profile 不带 `hmr.root`。通用流程写进个人 skill `dsh-plugin-dev`。
 - **发布 0.4.0**（`48b8762`，tag `v0.4.0`）：TypeScript 构建产物首次经 npm 发布；registry `latest=0.4.0`，tarball 200，带 provenance attestation。首次打 tag 因 TODO.md 未格式化被 `npm run check` 拦下，修正后重打。
 - **供应链与安全基线**（`aed136f`、`30feacd`）：Dependabot（npm + actions，周更）；CI 加 OSV 扫描（`npm audit` 0、OSV 0）；CodeQL `security-extended`（push/PR/周更）；OpenSSF Scorecard 发布到 scorecard.dev；所有 action 按 commit SHA 固定；`main` 禁止 force-push 和删除；`SECURITY.md`（私下报告渠道 + 漏洞范围）。本地 Scorecard：本仓库 6.0（新仓库固有项：Maintained/Contributors/Code-Review=0），`qrcode-generator` 1.5（无 CI/无签名发布的个人仓库风格；零依赖、代码稳定、已内联、OSV 干净作为缓解）。
 - **工程化第 3 步：AGENTS.md**。按 writing-for-agents 的结构写：步骤（改动前读什么）→ 参考（边界/红线/质量门/文档配对/发版），四份跟踪文档各有明确分工和“每次提交至少更新一份”的规则。
