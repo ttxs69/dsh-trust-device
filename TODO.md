@@ -24,6 +24,7 @@
 - [x] 3. AGENTS.md：改动前的阅读顺序、目录与边界（只改 src/、lib 是产物、宿主侧不热重载、信封由 tsdown 提供）、安全红线、唯一质量门、README 配对与四份跟踪文档分工、提交与发版规则。
 
 ## 发版与治理（2026-12-04 记录）
+
 - [ ] 发 **0.4.0**：TypeScript 迁移 + 换 QR 库 + 安全基线，功能不变；`npm version 0.4.0` → push commit 和 tag，CI 发布（Trusted Publishing）
 - [ ] 签名 git tag（Scorecard Signed-Releases）：用已有 ssh key 做 ssh 签名；GitHub 上验证签名需把该 key 登记为 Signing Key
 - [ ] 强制 PR + review（Scorecard Code-Review）：会改变直推 main 的方式，需用户决定后再做
