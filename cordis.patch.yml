@@ -8,3 +8,6 @@
         - connection
         - webServer
         - webApp
+      config:
+        # Sliding renewal: renew the cookie once it is this many days old (of use).
+        renewAfterElapsedDays: 1

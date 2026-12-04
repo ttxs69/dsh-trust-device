@@ -45,11 +45,21 @@ dsh plugin --profile web add /path/to/dsh-trust-device   # local checkout
 
 The plugin's bundle patch inserts one Loader row (`inject: [connection, webServer, webApp]`); the Plugin Manager applies it without a restart. Host-side changes to a linked checkout are not hot-replaced: run `dsh plugin --profile web remove dsh-trust-device` then `add` again.
 
+## Configuration
+
+The bundle patch inserts the plugin row with a default config you can edit in the profile:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `renewAfterElapsedDays` | `1` | Sliding renewal: renew the cookie once it is this many days old (of use). |
+
+UI text follows DSH's language (zh/en); the install page follows the phone's language.
+
 ## Development
 
 - `lib/index.mjs` — host half (two authenticated routes, the public PWA page + manifest)
 - `lib/client.js` — browser half (sidebar entry, panel, embedded QR encoder: byte mode / ECC M / versions 1–10)
-- `npm test` — `test/qr.test.mjs`: every version 1–10 is byte-identical to the `qrcode` reference library at the same mask and decodes with jsQR
+- `npm test` — `test/qr.test.mjs`; `npm run test:e2e` — `test/e2e.mjs` (needs a live `dsh web` behind `tailscale serve`, a curl cookie jar in `DSH_COOKIE_JAR`, Google Chrome): every version 1–10 is byte-identical to the `qrcode` reference library at the same mask and decodes with jsQR
 - `TODO.md` — roadmap
 
 License: MIT.

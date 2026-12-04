@@ -1,6 +1,6 @@
 {
   "name": "dsh-trust-device",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "DSH: remote-access panel with QR + sliding cookie renewal for trusted devices",
   "type": "module",
   "main": "lib/index.mjs",
@@ -29,7 +29,7 @@
     "cordis.patch.yml"
   ],
   "scripts": {
-    "test": "node --test",
+    "test": "node --test test/qr.test.mjs",
     "test:e2e": "node test/e2e.mjs"
   },
   "devDependencies": {
