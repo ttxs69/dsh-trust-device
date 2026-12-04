@@ -1,6 +1,6 @@
 # @ttxs69/dsh-trust-device
 
-> Remote access for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web: scan a QR code with your phone and you are signed in — on the browser, or as an iOS Home Screen app.
+> Remote access for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web: scan a QR code with your phone and you are signed in — on the browser, or as an iOS Home Screen app. **No token to copy, nothing to configure.**
 
 **Status:** early (v0.3.x), actively maintained — interfaces may change. · [MIT](LICENSE) · [`@ttxs69/dsh-trust-device` on npm](https://www.npmjs.com/package/@ttxs69/dsh-trust-device)
 
