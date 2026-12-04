@@ -1,0 +1,22 @@
+# FEATURES
+
+功能清单：每条写明它做什么、在哪实现、怎么验证。状态：✅ 可用 · 🧪 实验性 · 🚧 进行中 · 📝 计划。
+
+| 功能                                                                           | 状态 | 实现                                                            | 验证                                                    |
+| ------------------------------------------------------------------------------ | ---- | --------------------------------------------------------------- | ------------------------------------------------------- |
+| 侧栏「远程访问」入口 + 面板（一张二维码一句话，其余在「更多」）                | ✅   | `lib/client.js` `sidebar.footer.action` / `shell.overlay`       | `test/e2e.mjs`                                          |
+| 二维码编码器（字节模式 / ECC M / v1–v10），零依赖                              | ✅   | `lib/client.js`                                                 | `test/qr.test.mjs`：与 `qrcode` 逐字节一致，jsQR 可解码 |
+| 已认证链接取自 DSH（`connection.authenticatedUrl`），插件不存不造 token        | ✅   | `lib/index.mjs` `/api/__trust/status`                           | e2e                                                     |
+| 滑动续期：按使用天数静默续 Cookie（`renewAfterElapsedDays`，默认 1）           | ✅   | `lib/client.js` `renewSilently`，`/api/__trust/renew`           | e2e                                                     |
+| 会话剩余天数展示 + 立即续期                                                    | ✅   | 面板「更多」                                                    | e2e                                                     |
+| iOS 主屏幕 App：公开安装页 + 按安装实例生成的 manifest（`start_url` 带 token） | ✅   | `lib/index.mjs` `/__trust/pwa`、`/__trust/manifest.webmanifest` | e2e（全新 cookie 罐）                                   |
+| 安装页兜底：无 token / 链接失效时提供粘贴表单                                  | ✅   | `lib/index.mjs`                                                 | e2e                                                     |
+| 复制二维码链接 / 复制访问地址                                                  | ✅   | 面板「更多」                                                    | e2e                                                     |
+| i18n：面板跟随 DSH 语言（zh/en），安装页跟随手机语言                           | ✅   | `lib/client.js` STRINGS，安装页内联                             | e2e                                                     |
+| 亮色/暗色主题可读（颜色取自宿主侧栏）                                          | ✅   | `lib/client.js`                                                 | e2e 对比度断言                                          |
+| 旧客户端 bundle 自愈（`clientBuild` 不一致即刷新）                             | ✅   | `lib/client.js`                                                 | e2e                                                     |
+| 设备日志（build + UA）→ `~/.dsh/logs/trust-device.log`                         | ✅   | `lib/index.mjs`                                                 | 人工                                                    |
+| 所有路由注册经 `ctx.effect`，remove 正确释放                                   | ✅   | `lib/index.mjs`                                                 | 人工（曾因泄漏导致 duplicate route）                    |
+| 工程化：Biome lint/format、TS、typecheck、`npm run check`                      | 🚧   | —                                                               | 见 TODO.md                                              |
+| AGENTS.md 规范                                                                 | 📝   | —                                                               | 见 TODO.md                                              |
+| v11+ 二维码                                                                    | 📝   | 仅当授权 URL 显著变长                                           | —                                                       |

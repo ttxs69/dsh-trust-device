@@ -13,7 +13,7 @@
   <img src="docs/panel-light.png" alt="「远程访问」面板：一张二维码，配一句话提示「手机相机扫码，然后在打开的页面里：分享 → 添加到主屏幕」" width="420">
 </picture>
 
-*面板就这些：一张二维码、一句话。其余都在「更多」里。*
+_面板就这些：一张二维码、一句话。其余都在「更多」里。_
 
 ## 功能
 
@@ -123,9 +123,9 @@ dsh plugin --profile web add @ttxs69/dsh-trust-device
 
 bundle patch 插入插件行时带一份默认配置，可在 profile 中修改：
 
-| 键 | 默认值 | 含义 |
-|---|---|---|
-| `renewAfterElapsedDays` | `1` | 滑动续期：Cookie 使用满这么多天后续期。 |
+| 键                      | 默认值 | 含义                                    |
+| ----------------------- | ------ | --------------------------------------- |
+| `renewAfterElapsedDays` | `1`    | 滑动续期：Cookie 使用满这么多天后续期。 |
 
 界面文字跟随 DSH 的语言（zh/en）；安装页跟随手机语言。
 
@@ -135,4 +135,3 @@ bundle patch 插入插件行时带一份默认配置，可在 profile 中修改�
 - `lib/client.js` —— 浏览器侧（侧栏入口、面板、内置二维码编码器：字节模式 / ECC M / 版本 1–10）
 - `npm test` —— `test/qr.test.mjs`；`npm run test:e2e` —— `test/e2e.mjs`（需要一个跑在 `tailscale serve` 后面的 `dsh web`、curl cookie 罐路径放在 `DSH_COOKIE_JAR`、Google Chrome）：版本 1–10 在相同掩码下与 `qrcode` 参考库逐字节一致，并可用 jsQR 解码
 - `npm run check:readme` —— 校验 `README.md` 与 `README.zh.md` 的代码块和标题数一致
-

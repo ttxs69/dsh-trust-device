@@ -1,0 +1,12 @@
+# PROGRESS
+
+已完成的工作，按时间倒序。每条带 commit，细节看 commit 本身；待办看 [TODO.md](TODO.md)，功能清单看 [FEATURES.md](FEATURES.md)，带日期的事件看 [EVENTS.md](EVENTS.md)。
+
+## 2026-12-04
+
+- **npm 发布链路**：首版 `0.3.0` 手动发布（npm 不支持新包用 OIDC 首发）；`0.3.1` 由 GitHub Actions 通过 Trusted Publishing + provenance 发布（`a1892d1`）。CI：`ci.yml`（npm ci / test / pack 预检 / README 配对检查），`release.yml`（tag → 版本校验 → publish）。
+- **改名** `dsh-trust-device` → `@ttxs69/dsh-trust-device`（`29a6176`）。
+- **README 重构**：按 readme-optimization 记分卡改为漏斗结构（`9075199`）；按流行 README 样板加 tagline/截图/Features/Troubleshooting（`3778a99`）、How it works / When not to use（`b5a2ccd`）；中文版 `README.zh.md` + 配对检查（`4941217`）。
+- **README 事实修正**：前置条件改为“浏览器用 http 可行，PWA/剪贴板需 HTTPS”（`5b2278b`）；首次安装改为“扫一次码即可”（`788ffe4`）；Tailscale 定位为最简路线并给出替代（`9c9d64c`）。
+- **v0.3.0**（`b0f9154`）：i18n zh/en、`renewAfterElapsedDays` 配置、e2e 加固。
+- **更早**：二维码编码器 v1–v10 与 qrcode 库逐字节一致；`/api/__trust/status|renew`；`/__trust/pwa` + manifest；面板精简与亮色主题；路由经 `ctx.effect`；设备日志；clientBuild 自愈。

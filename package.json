@@ -30,19 +30,29 @@
     "README.zh.md"
   ],
   "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write .",
     "test": "node --test test/qr.test.mjs",
     "test:e2e": "node test/e2e.mjs",
-    "test:pack": "npm pack --dry-run",
-    "check:readme": "node scripts/check-readme-pair.mjs"
+    "check:readme": "node scripts/check-readme-pair.mjs",
+    "check": "npm run lint && npm test && npm run check:readme",
+    "test:pack": "npm pack --dry-run"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^26.6.11",
     "jsqr": "^1.4.0",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "tsdown": "^0.23.8",
+    "typescript": "^7.0.2"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ttxs69/dsh-trust-device.git"
   },
   "bugs": "https://github.com/ttxs69/dsh-trust-device/issues",
-  "homepage": "https://github.com/ttxs69/dsh-trust-device#readme"
+  "homepage": "https://github.com/ttxs69/dsh-trust-device#readme",
+  "engines": {
+    "node": ">=22"
+  }
 }

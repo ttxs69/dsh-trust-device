@@ -2,18 +2,26 @@
 // Needs: a valid browser cookie in a curl jar (DSH_COOKIE_JAR), the playwright
 // package resolvable from DSH_PLAYWRIGHT (default: any node_modules on disk),
 // and Google Chrome installed. Usage: node test/e2e.mjs
-import { createRequire } from 'node:module'
+
 import { writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+
 const require = createRequire(process.env.DSH_PLAYWRIGHT ?? '/Users/sarace/jobsync/package.json')
 const { chromium, devices } = require('playwright')
 
 const HOST = 'https://saraceds-macbook-pro.tail3aa741.ts.net'
 // Current launch token lives only in the user's terminal; reuse the valid browser cookie
 // from earlier exchanges to read the install URL (same authority).
-const cookieLine = (await import('node:fs')).readFileSync(process.env.DSH_COOKIE_JAR ?? '/tmp/dsh-cookie7.txt', 'utf8').split('\n').find((l) => l.includes('dsh-auth-'))
+const cookieLine = (await import('node:fs'))
+  .readFileSync(process.env.DSH_COOKIE_JAR ?? '/tmp/dsh-cookie7.txt', 'utf8')
+  .split('\n')
+  .find(l => l.includes('dsh-auth-'))
 const [name, value] = cookieLine.split('\t').slice(5)
 const log = []
-const say = (s) => { console.log(s); log.push(s) }
+const say = s => {
+  console.log(s)
+  log.push(s)
+}
 
 const browser = await chromium.launch({ headless: true, channel: 'chrome', args: ['--no-proxy-server'] })
 
@@ -31,38 +39,85 @@ await pageA.waitForSelector('text=已登录', { timeout: 15000 })
 const manifestHref = await pageA.getAttribute('link[rel=manifest]', 'href')
 say('A2 install page shows 已登录; manifest href has token: ' + /token=/.test(manifestHref || ''))
 const manifest = await (await ctxA.request.get(HOST + manifestHref)).json()
-say('A3 manifest start_url carries token: ' + /token=/.test(manifest.start_url) + ' | display=' + manifest.display + ' scope=' + manifest.scope)
+say(
+  'A3 manifest start_url carries token: ' +
+    /token=/.test(manifest.start_url) +
+    ' | display=' +
+    manifest.display +
+    ' scope=' +
+    manifest.scope,
+)
 await pageA.screenshot({ path: '/tmp/pw-A-install.png' })
 await pageA.click('text=先在 Safari 里用一下')
-await pageA.waitForSelector('button[title="远程访问"], button[title="Remote access"]', { timeout: 20000, state: 'attached' })
-say('A4 GUI loaded in the fresh jar; sidebar button present (visible on phone width: ' + (await pageA.isVisible('button[title="远程访问"], button[title="Remote access"]')) + ' — lives inside the collapsed sidebar drawer)')
+await pageA.waitForSelector('button[title="远程访问"], button[title="Remote access"]', {
+  timeout: 20000,
+  state: 'attached',
+})
+say(
+  'A4 GUI loaded in the fresh jar; sidebar button present (visible on phone width: ' +
+    (await pageA.isVisible('button[title="远程访问"], button[title="Remote access"]')) +
+    ' — lives inside the collapsed sidebar drawer)',
+)
 await pageA.setViewportSize({ width: 1024, height: 800 })
 await pageA.waitForTimeout(500)
 await pageA.click('button[title="远程访问"], button[title="Remote access"]')
 await pageA.waitForSelector('[role=dialog] canvas', { timeout: 15000 })
 const dialogText = (await pageA.textContent('[role=dialog]')).replace(/\s+/g, ' ')
-const lum = (c) => { const m = c.match(/\d+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]) }
-const colors = await pageA.$eval('[role=dialog]', (el) => { const cs = getComputedStyle(el); return { bg: cs.backgroundColor, fg: cs.color } })
+const lum = c => {
+  const m = c.match(/\d+/g).map(Number)
+  const f = v => {
+    v /= 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2])
+}
+const colors = await pageA.$eval('[role=dialog]', el => {
+  const cs = getComputedStyle(el)
+  return { bg: cs.backgroundColor, fg: cs.color }
+})
 const contrast = (Math.max(lum(colors.bg), lum(colors.fg)) + 0.05) / (Math.min(lum(colors.bg), lum(colors.fg)) + 0.05)
 say('A5b panel contrast ' + contrast.toFixed(1) + ':1 (' + colors.bg + ' on ' + colors.fg + ')')
 if (contrast < 4.5) throw new Error('panel text contrast below 4.5:1')
 say('A5 panel text: ' + dialogText.slice(0, 120))
-const canvas = await pageA.$eval('[role=dialog] canvas', (c) => ({ w: c.width, h: c.height, ink: c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 0 && v < 128) }))
+const canvas = await pageA.$eval('[role=dialog] canvas', c => ({
+  w: c.width,
+  h: c.height,
+  ink: c
+    .getContext('2d')
+    .getImageData(0, 0, c.width, c.height)
+    .data.some((v, i) => i % 4 === 0 && v < 128),
+}))
 say('A6 QR canvas: ' + JSON.stringify(canvas))
-await pageA.locator('[role=dialog]').getByText(/^(更多|More)$/).click()
+await pageA
+  .locator('[role=dialog]')
+  .getByText(/^(更多|More)$/)
+  .click()
 const moreText = (await pageA.textContent('[role=dialog]')).replace(/\s+/g, ' ')
-say('A7 更多 contains version marker: ' + /dsh-trust-device v\d+\.\d+\.\d+/.test(moreText) + ' | ' + (moreText.match(/dsh-trust-device v[\d.]+/) || [''])[0])
+say(
+  'A7 更多 contains version marker: ' +
+    /dsh-trust-device v\d+\.\d+\.\d+/.test(moreText) +
+    ' | ' +
+    (moreText.match(/dsh-trust-device v[\d.]+/) || [''])[0],
+)
 await pageA.screenshot({ path: '/tmp/pw-A-panel.png' })
 
 // --- Context B: stale bundle self-heal (simulate by loading a page, then check what the host advertises) ---
 const ctxB = await browser.newContext({ ...iphone })
-await ctxB.addCookies([{ name, value, domain: 'saraceds-macbook-pro.tail3aa741.ts.net', path: '/', httpOnly: true, sameSite: 'Strict' }])
+await ctxB.addCookies([
+  { name, value, domain: 'saraceds-macbook-pro.tail3aa741.ts.net', path: '/', httpOnly: true, sameSite: 'Strict' },
+])
 const pageB = await ctxB.newPage()
 const builds = []
-pageB.on('request', (req) => { const u = req.url(); if (u.includes('/api/__trust/status')) builds.push(new URL(u).searchParams.get('build')) })
+pageB.on('request', req => {
+  const u = req.url()
+  if (u.includes('/api/__trust/status')) builds.push(new URL(u).searchParams.get('build'))
+})
 await pageB.goto(HOST + '/')
-await pageB.waitForSelector('button[title="远程访问"], button[title="Remote access"]', { timeout: 20000, state: 'attached' })
+await pageB.waitForSelector('button[title="远程访问"], button[title="Remote access"]', {
+  timeout: 20000,
+  state: 'attached',
+})
 say('B1 page loaded with existing cookie; status calls carried build: ' + JSON.stringify(builds))
-say('B2 host expects ' + status.clientBuild + ' -> page is current: ' + (builds.includes(status.clientBuild)))
+say('B2 host expects ' + status.clientBuild + ' -> page is current: ' + builds.includes(status.clientBuild))
 await browser.close()
 writeFileSync('/tmp/pw-verify.log', log.join('\n'))

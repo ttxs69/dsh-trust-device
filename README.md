@@ -13,11 +13,11 @@ English | [中文](README.zh.md)
   <img src="docs/panel-light.png" alt="The Remote access panel: a QR code with the hint 'Scan with your phone camera, then on the page that opens: Share → Add to Home Screen'" width="420">
 </picture>
 
-*The panel: one QR code and one sentence. Everything else is behind **More**.*
+_The panel: one QR code and one sentence. Everything else is behind **More**._
 
 ## Features
 
-- **One-scan sign-in** — the QR encodes the authenticated URL; the page it opens signs the device in and walks you through *Add to Home Screen*.
+- **One-scan sign-in** — the QR encodes the authenticated URL; the page it opens signs the device in and walks you through _Add to Home Screen_.
 - **Sliding renewal** — every day of use the page renews the session cookie, so a device you keep using never logs out.
 - **iOS Home Screen app** — a per-install manifest lets the installed app sign its own isolated cookie jar in on first launch.
 - **Two languages, each in the right place** — UI text follows DSH's language (zh/en); the install page follows the phone's.
@@ -55,13 +55,13 @@ Local checkout instead: `dsh plugin --profile web add /path/to/dsh-trust-device`
 
 - You only ever use DSH in one browser on the computer it runs on — the built-in launch URL is all you need.
 - You are fine pasting the token URL by hand on each new device and re-pasting it when it expires.
-- You need remote access for people you do not trust individually; this plugin trusts whoever can reach `dsh web` *and* scan a QR you show them. Put an identity layer in front of DSH first (see Requirements).
+- You need remote access for people you do not trust individually; this plugin trusts whoever can reach `dsh web` _and_ scan a QR you show them. Put an identity layer in front of DSH first (see Requirements).
 
 ## Connect a phone
 
 **One scan is all it takes.** Computer: DSH → **Remote access** (zh: 远程访问) at the bottom of the sidebar. Phone: scan the QR with the camera and open the link. The page signs the phone in by itself, then:
 
-- **Browser only** (HTTP or HTTPS): tap *Use it in Safari for now*. Done.
+- **Browser only** (HTTP or HTTPS): tap _Use it in Safari for now_. Done.
 - **Full-screen app** (iOS/iPadOS, needs HTTPS): on that page, Safari **Share → Add to Home Screen**. The installed app signs itself in inside its own cookie jar on first launch.
 
 Copy-paste is only a fallback: the panel's **Copy QR link** (zh: 复制二维码链接) is for devices you cannot scan to, **Copy address** (zh: 复制访问地址) for opening the install page by hand. The page asks for a pasted link only when opened without one, or when the link expired because `dsh web` restarted — then scan the new QR.
@@ -78,7 +78,7 @@ Nothing. Every day of use the page silently renews the cookie; a device you keep
 The plugin is network-agnostic: it does not call Tailscale (or any other VPN) and only builds links from the address DSH advertises.
 
 > [!NOTE]
-> **Browser-only use works over plain `http://`** (for example `http://192.168.x.x:3080` on a LAN): DSH's session cookie is `HttpOnly; SameSite=Strict` and only carries `Secure` when DSH's own listener terminates TLS, so sign-in, the QR and sliding renewal all work. What does *not* work without HTTPS:
+> **Browser-only use works over plain `http://`** (for example `http://192.168.x.x:3080` on a LAN): DSH's session cookie is `HttpOnly; SameSite=Strict` and only carries `Secure` when DSH's own listener terminates TLS, so sign-in, the QR and sliding renewal all work. What does _not_ work without HTTPS:
 
 - **iOS Home Screen app (PWA).** Web-app manifests need a secure context; over `http://`, Add to Home Screen gives a bookmark-like shortcut, not a standalone app.
 - **Copy buttons.** `navigator.clipboard` is secure-context-only; select the link manually instead.
@@ -123,9 +123,9 @@ The phone is not on the computer's network (Tailscale disconnected, or the addre
 
 The bundle patch inserts the plugin row with a default config you can edit in the profile:
 
-| Key | Default | Meaning |
-|---|---|---|
-| `renewAfterElapsedDays` | `1` | Sliding renewal: renew the cookie once it is this many days old (of use). |
+| Key                     | Default | Meaning                                                                   |
+| ----------------------- | ------- | ------------------------------------------------------------------------- |
+| `renewAfterElapsedDays` | `1`     | Sliding renewal: renew the cookie once it is this many days old (of use). |
 
 UI text follows DSH's language (zh/en); the install page follows the phone's language.
 
