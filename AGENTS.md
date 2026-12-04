@@ -1,0 +1,46 @@
+# AGENTS.md
+
+`@ttxs69/dsh-trust-device`：DSH 网页版插件，一个面板 + 一次扫码让手机登录，Cookie 滑动续期，iOS 主屏幕 App 可自行登录。面向用户的事实以 [README.md](README.md) / [README.zh.md](README.zh.md) 为准；本文件只写在这个仓库里工作时要遵守的规则。
+
+## 做任何改动前
+
+1. 读 [FEATURES.md](FEATURES.md) 找到要改的功能行，确认它现在由哪段代码、哪个测试负责。
+2. 看一眼 [TODO.md](TODO.md) 里是否已有相关待办或前置结论；有就沿用，不重新推导。
+
+## 目录与边界
+
+- `src/index.ts` 宿主半边；`src/client.ts` 浏览器半边；`src/pwa-page.ts` 公开安装页。**只改 `src/`**。`lib/` 是 tsdown 的构建产物，随源码一起提交，`npm run check` 会拒绝不一致的产物。
+- 宿主对链接目录里**宿主侧**代码不热重载：改了 `src/index.ts` 要重启 `dsh web` 才生效；改 `src/client.ts` 刷新页面即可。不要为了验证去杀掉用户正在运行的 `dsh web`。
+- `src/client.ts` 不要再包 `window.__ModuleLoader__.load(...)`——信封由 `tsdown.config.ts` 的 banner/footer 提供，手写一层会让正文被 tree-shake 掉。文件用普通 ESM import/export，`react` 由宿主提供，其余依赖会被内联。
+- 宿主 API 只在 `src/index.ts` / `src/client.ts` 里用结构化类型声明，不新增对 `@deepseek-ai/*` 包的运行时依赖。
+
+## 安全红线
+
+- 插件**不保存、不生成** token：授权链接只来自 `ctx.connection.authenticatedUrl()`。
+- 所有路由注册必须经 `ctx.effect`，否则 remove 后路由泄漏，下一次安装报 duplicate route 且鉴权路由 404。
+- `/__trust/pwa` 和 manifest 是公开路由：HTML 里不得嵌入 token；manifest 只回显请求方已持有的、匹配 `TOKEN_RE` 的 token。
+- 二维码等于登录凭证：任何进入 git 的截图/fixture 只能含示例地址。生成截图前用 jsQR 解码核对。
+- 测试里不使用真实 cookie、真实 token；e2e 从 `DSH_COOKIE_JAR` 读，不要把它写进仓库。
+
+## 质量门（唯一入口）
+
+```sh
+npm run check        # Biome lint/format → tsc --noEmit → build → unit tests → README 配对 → lib 产物一致
+npm run test:e2e     # 针对真实 dsh web；需要 DSH_COOKIE_JAR 和 Chrome
+```
+
+- 提交前 `npm run check` 必须退出 0。它失败时不要用 `| tail` 之类的管道吞掉退出码。
+- 改了行为就改测试：`test/apply.test.ts`（宿主，假 ctx）、`test/qr.test.ts`（编码器）、`test/e2e.mjs`（真实宿主）。修 bug 先补能复现的测试。
+- 改二维码相关逻辑时保留“v1–v10 满容量可被 jsQR 解码”和“多字节 UTF-8”两条测试，它们防的是 `qrcode-generator` 默认 Latin-1 编码这类回归。
+
+## 文档配对（改一侧必须改另一侧）
+
+- `README.md`（英文）与 `README.zh.md`（中文）结构一一对应：代码块逐字相同（`#` 注释可译），H2 数量相同，H1 下都有语言切换行。`npm run check:readme` 会拦。英文版里的 UI 文案用英文界面标签、中文放括号。
+- 英文 README 里的界面按钮名以 `src/client.ts` 的 `STRINGS` 为准，不要凭记忆写。
+- 四份跟踪文档分工：[TODO.md](TODO.md) 待办（按序、带前置结论）；[PROGRESS.md](PROGRESS.md) 已完成（倒序、带 commit）；[FEATURES.md](FEATURES.md) 功能清单（状态 / 实现 / 验证）；[EVENTS.md](EVENTS.md) 带日期的事件与决策（只追加）。每个有实质改动的提交至少更新其中一份：加功能改 FEATURES，做决策或踩坑写 EVENTS，完成待办同时改 TODO 和 PROGRESS。
+
+## 提交与发版
+
+- Conventional Commits 英文标题（`feat:` / `fix:` / `docs:` / `build:` / `ci:`），正文可中文。
+- 发版只走 tag：`npm version x.y.z` → push commit 和 `vx.y.z` → `release.yml` 用 OIDC Trusted Publishing 发布。不要手动 `npm publish`。改了客户端代码时同步升 `CLIENT_BUILD`，旧 bundle 靠它自愈刷新。
+- 新增依赖前查清它是不是同名占位包（`qrcodegen` 就不是 Nayuki 的），优先零依赖、官方维护、自带类型的包。
