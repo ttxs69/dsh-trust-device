@@ -36,7 +36,9 @@
 
 ## 之后
 
-- [ ] 用 `/maintain-verification-skill` 定期核对 `.agents/skills/verify-dsh-trust-device/features/` 与代码一致；`renewal.md` 的 R 段尚未并入 `test/e2e.mjs`
+- [ ] README.md:67 / README.zh.md:67 事实错误：**Copy address** 复制的是不带 token 的 `advertisedUrl`，不能"手动打开安装页"（会撞 401）；能粘贴进表单的是 **Copy QR link**。两侧同改，`check:readme` 盯标签配对
+- [ ] 推送 main（本地领先 origin 9 个提交：d4a5241 … 872874c）
+- [ ] 用 `/maintain-verification-skill` 定期核对 `.agents/skills/verify-dsh-trust-device/features/` 与代码一致（上次：2026-12-04，4/4 覆盖，改 9 处）
 
 - [ ] v11+ 二维码（仅当授权 URL 显著变长；当前 ~100 字符 = v6）
 
