@@ -14,6 +14,16 @@ The plugin is network-agnostic: it does not call Tailscale (or any other VPN) an
 
 **HTTPS is required for the PWA flow.** Recommended: [Tailscale](https://tailscale.com) (`tailscale serve --bg http://127.0.0.1:3080`) — a valid certificate, reachable only from your tailnet, nothing exposed to the public internet. Any equivalent works: a private WireGuard/ZeroTier network plus your own HTTPS reverse proxy, or a public domain behind Caddy/nginx — in that case DSH is reachable by anyone and the launch token is the only gate, so put an identity layer (e.g. Cloudflare Access) in front of it.
 
+### No Tailscale?
+
+**Tailscale is the simplest route** and the one this README assumes: free for personal use, no VPS, domain, certificate or port forwarding — install it on the computer and the phone, run `tailscale serve`, set `publicUrl`, done. Installing it is less work than any alternative below.
+
+If you would rather not run a VPN-style client, pick by what you already have:
+
+- **A VPS (best latency inside mainland China):** reverse tunnel from the computer to it ([rathole](https://github.com/rapiz1/rathole) or frp), terminate HTTPS there with Caddy/nginx, and add an authentication layer in front — DSH is otherwise reachable by anyone who finds the address. In mainland China a domain without ICP filing is blocked on 443, so use a non-standard port and DNS-01 certificates.
+- **Nothing but a domain on Cloudflare (outside China):** `cloudflared tunnel --url http://127.0.0.1:3080` gives an HTTPS address in one command; add Cloudflare Access in front of it. Free-tier edges are overseas, so it is slow and unstable from mainland China.
+- **Port forwarding on a home router:** not recommended — most home broadband has no public IPv4, and a self-signed certificate blocks the PWA flow.
+
 Whichever you choose, set in the web profile: `web-runtime.publicUrl: https://<that-address>/` and `connection.trustedHosts: [<that-host>]`.
 
 ## User flow
