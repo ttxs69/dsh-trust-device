@@ -17,6 +17,7 @@
 | 旧客户端 bundle 自愈（`clientBuild` 不一致即刷新）                             | ✅   | `lib/client.js`                                                 | e2e                                                     |
 | 设备日志（build + UA）→ `~/.dsh/logs/trust-device.log`                         | ✅   | `lib/index.mjs`                                                 | 人工                                                    |
 | 所有路由注册经 `ctx.effect`，remove 正确释放                                   | ✅   | `lib/index.mjs`                                                 | 人工（曾因泄漏导致 duplicate route）                    |
-| 工程化：Biome lint/format、TS、typecheck、`npm run check`                      | 🚧   | —                                                               | 见 TODO.md                                              |
+| 工程化：Biome lint/format、`npm run check` 统一质量门（lint + test + README 配对） | ✅ | `biome.json`、`package.json` scripts | CI `ci.yml` 跑的就是 `npm run check` |
+| TypeScript 迁移 + typecheck 进 check | 🚧 | — | 见 TODO.md |
 | AGENTS.md 规范                                                                 | 📝   | —                                                               | 见 TODO.md                                              |
 | v11+ 二维码                                                                    | 📝   | 仅当授权 URL 显著变长                                           | —                                                       |

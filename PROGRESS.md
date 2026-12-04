@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- **工程化第 1 步**（`0e639f7`…`8942d5f`）：Biome 2.6 lint+format（配置沿用仓库既有风格），修掉 4 处真实问题（QR 位打包里的逗号表达式、forEach 返回值、未用的 `fmtDay`、未用的掩码参数），`npm run check` 作为唯一质量门并接入 CI；新增 PROGRESS / FEATURES / EVENTS 三份跟踪文档。
 - **npm 发布链路**：首版 `0.3.0` 手动发布（npm 不支持新包用 OIDC 首发）；`0.3.1` 由 GitHub Actions 通过 Trusted Publishing + provenance 发布（`a1892d1`）。CI：`ci.yml`（npm ci / test / pack 预检 / README 配对检查），`release.yml`（tag → 版本校验 → publish）。
 - **改名** `dsh-trust-device` → `@ttxs69/dsh-trust-device`（`29a6176`）。
 - **README 重构**：按 readme-optimization 记分卡改为漏斗结构（`9075199`）；按流行 README 样板加 tagline/截图/Features/Troubleshooting（`3778a99`）、How it works / When not to use（`b5a2ccd`）；中文版 `README.zh.md` + 配对检查（`4941217`）。
