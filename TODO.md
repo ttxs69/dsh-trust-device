@@ -26,7 +26,7 @@
 ## 发版与治理（2026-12-04 记录）
 
 - [x] 发 **0.4.0**：已由 CI（Trusted Publishing + provenance）发布，tag `v0.4.0`，GitHub Release 已建。
-- [ ] 签名 git tag（Scorecard Signed-Releases）：用已有 ssh key 做 ssh 签名；GitHub 上验证签名需把该 key 登记为 Signing Key
+- [ ] 签名 git tag（Scorecard Signed-Releases）：等用户网络恢复后做——`gh auth refresh -h github.com -s admin:ssh_signing_key`（需浏览器确认）→ `gh ssh-key add ~/.ssh/id_ed25519.pub --type signing` → 本地 `git config gpg.format ssh` + `user.signingkey ~/.ssh/id_ed25519.pub` → 下次发版用 `git tag -s`
 - [ ] 强制 PR + review（Scorecard Code-Review）：会改变直推 main 的方式，需用户决定后再做
 - [x] `qrcode-generator` 供应链风险（Scorecard 1.5）：决定**不 vendor**，记为已知风险；缓解 = 零依赖 + 内联 + OSV + 测试覆盖其输出
 - [ ] 重启 `dsh web` 使宿主侧切到 TS 版（用户手动；不紧急，旧 host 半边兼容且 e2e 已过）
