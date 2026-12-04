@@ -26,6 +26,16 @@
 > [!IMPORTANT]
 > The QR code **is** a login credential: anyone who scans it gets a session. Show it only to devices you trust, and do not post screenshots of your real panel. (The one above encodes an example address.)
 
+## Install
+
+```sh
+dsh plugin --profile web add @ttxs69/dsh-trust-device
+```
+
+Reload the page once: **Remote access** (zh: **远程访问**) appears at the bottom of the sidebar. `dsh web` must be reachable from the phone over HTTPS — see [Requirements](#requirements); with Tailscale this is one command.
+
+Local checkout instead: `dsh plugin --profile web add /path/to/dsh-trust-device`. The bundle patch inserts one Loader row (`inject: [connection, webServer, webApp]`) and applies without a restart; host-side changes to a linked checkout are not hot-replaced — `remove`, then `add` again.
+
 ## Connect a phone
 
 **One scan is all it takes.** Computer: DSH → **远程访问** at the bottom of the sidebar. Phone: scan the QR with the camera and open the link. The page signs the phone in by itself, then:
