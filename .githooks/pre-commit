@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs the single quality gate at commit time. Every rule that would otherwise
+# depend on "remember to run npm run check" is enforced here instead.
+# Skip deliberately with: git commit --no-verify (CI still runs the same check).
+echo "pre-commit: npm run check"
+if ! out=$(npm run check 2>&1); then
+  echo "$out" | tail -40 >&2
+  echo "pre-commit: npm run check FAILED. Fix, re-stage, retry. A failed check may leave unstaged fixes (format/build) — git add them." >&2
+  exit 1
+fi

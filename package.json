@@ -30,6 +30,7 @@
     "README.zh.md"
   ],
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "node --test test/qr.test.ts test/apply.test.ts",
