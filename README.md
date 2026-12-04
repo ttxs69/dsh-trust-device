@@ -37,10 +37,14 @@ The steps below use Tailscale hostnames; substitute your own address if you use 
    `web-runtime.publicUrl: https://<machine>.<tailnet>.ts.net/`.
 2. Install the plugin: `dsh plugin --profile web add @ttxs69/dsh-trust-device`. Reload the page once; a QR icon appears at the bottom of the sidebar under **远程访问**.
 
-### New phone or tablet (any device with Tailscale on)
+### New phone or tablet
 
-- **Safari / any browser** (HTTP or HTTPS): open the computer's panel → **复制授权链接** → open it on the phone, or scan the QR with the camera. Done. Add to Home Screen from *this* page if you like a full-screen app — on iOS that Home Screen app has its own cookie jar, so see the next point.
-- **iPhone / iPad Home Screen app (PWA)** (needs HTTPS): open `https://<machine>.<tailnet>.ts.net/__trust/pwa` in Safari (the panel's **复制 PWA 安装地址**). It says the device is not signed in → paste the authorization link → it enters the GUI → then **Share → Add to Home Screen from that page**. The installed app now signs itself in inside its own jar.
+**One scan is all it takes.** On the computer, open DSH → **远程访问** at the bottom of the sidebar, then with the phone's camera scan the QR code and open the link. The page signs the phone in by itself and then tells you what to do next:
+
+- **Just use the browser**: tap *Use it in Safari for now*. Done.
+- **Want a full-screen app (iOS/iPadOS)**: on that same page, tap Safari's **Share → Add to Home Screen**. The installed app signs itself in inside its own cookie jar on first launch, so it starts logged in. Needs HTTPS (see Requirements).
+
+No copy-paste is involved. The panel also offers **复制授权链接** for when you cannot scan (e.g. setting up a device next to you), and **复制 PWA 安装地址** for opening the install page by hand. The page only asks you to paste the link when it was opened without one, or when the link expired because `dsh web` was restarted — in that case scan the new QR.
 
 ### Every day
 
