@@ -9,11 +9,11 @@
 - [x] `test/e2e.mjs`；i18n zh/en
 - [x] 改名为 `@ttxs69/dsh-trust-device`；`ci.yml` + `release.yml`（OIDC Trusted Publishing + provenance）；README Releasing；本机 web profile 已重新 link
 
-## 进行中：启用 CI 发布
-- [x] 首版手动发布（npm 不支持对新包用 OIDC 首发：npm/cli#8544、npm/documentation#1926）
-- [ ] npmjs.com → 包 Settings → Publish access → 添加 Trusted Publisher：`ttxs69` / `dsh-trust-device` / `release.yml` / `release`（用户操作，已打开页面）
-- [ ] 验证 CI 发布：bump 到 0.3.1，`git tag v0.3.1 && git push origin v0.3.1`，`gh run watch`，`npm view`
-- [ ] 发布后向 awesome-dsh-plugin 提 PR
+## 进行中：收录到 awesome-dsh-plugin
+- [x] npm Trusted Publisher 配好（须勾选 Allow npm publish）；CI OIDC 发布验证通过：`0.3.1`，provenance 已入透明日志
+- [x] registry `latest=0.3.1`、tarball 200、npmmirror 同步；干净 profile `dsh plugin add @ttxs69/dsh-trust-device` 安装成功
+- [x] 仓库加 `dsh-plugin` topic；GitHub Release v0.3.1
+- [ ] 仓库满 1 天后（北京时间 2026-12-05 03:52 之后）向 awesome-dsh-plugin/awesome-dsh-plugin 提 PR：只加 `data/plugins/ttxs69__dsh-trust-device.yml`（category `remote`，条目内容在 /tmp/ttxs69__dsh-trust-device.yml）；不手改 README；PR 后只留一条评论
 
 ## 之后
 - [ ] v11+ 二维码（仅当授权 URL 显著变长；当前 ~100 字符 = v6）
