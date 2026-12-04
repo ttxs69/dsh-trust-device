@@ -26,6 +26,8 @@
 
 ## 发版与治理（2026-12-04 记录）
 
+- [x] 0. correct 审查：hook + check:pack + README 标签检查 + bundle 形状测试，各一个提交；未自动化的规则列在 AGENTS.md 规则表末行
+
 - [x] 发 **0.4.0**：已由 CI（Trusted Publishing + provenance）发布，tag `v0.4.0`，GitHub Release 已建。
 - [ ] 签名 git tag（Scorecard Signed-Releases）：等用户网络恢复后做——`gh auth refresh -h github.com -s admin:ssh_signing_key`（需浏览器确认）→ `gh ssh-key add ~/.ssh/id_ed25519.pub --type signing` → 本地 `git config gpg.format ssh` + `user.signingkey ~/.ssh/id_ed25519.pub` → 下次发版用 `git tag -s`
 - [ ] 强制 PR + review（Scorecard Code-Review）：会改变直推 main 的方式，需用户决定后再做

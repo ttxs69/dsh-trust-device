@@ -29,7 +29,7 @@ npm run check        # Biome lint/format → tsc --noEmit → build → unit tes
 npm run test:e2e     # 针对真实 dsh web；需要 DSH_COOKIE_JAR 和 Chrome
 ```
 
-- 提交前 `npm run check` 必须退出 0。它失败时不要用 `| tail` 之类的管道吞掉退出码。
+- `git commit` 会经 `.githooks/pre-commit` 自动跑 `npm run check`（`npm install` 的 `prepare` 脚本设置 `core.hooksPath`；clone 后先跑一次 `npm install`）。失败就修、重新 `git add`、再提交；不要用 `--no-verify` 绕过，CI 跑的是同一条命令。
 - 改了行为就改测试：`test/apply.test.ts`（宿主，假 ctx）、`test/qr.test.ts`（编码器）、`test/e2e.mjs`（真实宿主）。修 bug 先补能复现的测试。
 - 改二维码相关逻辑时保留“v1–v10 满容量可被 jsQR 解码”和“多字节 UTF-8”两条测试，它们防的是 `qrcode-generator` 默认 Latin-1 编码这类回归。
 
@@ -44,3 +44,17 @@ npm run test:e2e     # 针对真实 dsh web；需要 DSH_COOKIE_JAR 和 Chrome
 - Conventional Commits 英文标题（`feat:` / `fix:` / `docs:` / `build:` / `ci:`），正文可中文。
 - 发版只走 tag：`npm version x.y.z` → push commit 和 `vx.y.z` → `release.yml` 用 OIDC Trusted Publishing 发布。不要手动 `npm publish`。改了客户端代码时同步升 `CLIENT_BUILD`，旧 bundle 靠它自愈刷新。
 - 新增依赖前查清它是不是同名占位包（`qrcodegen` 就不是 Nayuki 的），优先零依赖、官方维护、自带类型的包。
+## 规则与执行者
+
+能由命令拦住的规则不靠记忆。下表每条规则对应唯一执行者；规则已在这里却没有执行者，就是一次重复，按"架构 > 类型/lint > 测试 > 文档"补上。
+
+| 规则                                                                                             | 执行者                                                  |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| 提交前质量门退出 0（lint/format/typecheck/build/test/README/产物）                               | `.githooks/pre-commit` → `npm run check`；CI 同一条命令 |
+| `lib/` 与 `src/` 一致                                                                            | `npm run verify:artifacts`（在 check 内）               |
+| `package.json` 指向的路径都存在                                                                  | `npm run check:pack`                                    |
+| README 中英配对：代码块、H2、切换行、按钮标签与 `STRINGS` 一致                                   | `npm run check:readme`                                  |
+| 客户端 bundle 只有一个模块加载器信封、只有 react 外置、正文未被 tree-shake                       | `test/bundle.test.ts`                                   |
+| QR UTF-8 编码、v1–v10 可解码                                                                     | `test/qr.test.ts`                                       |
+| 路由经 `ctx.effect` 注册、manifest 只回显合法 token、PWA 页不含 token                            | `test/apply.test.ts`、`test/e2e.mjs`                    |
+| 不杀用户的 `dsh web`；截图不含真 token；发版只走 tag；新增依赖先查占位包；跟踪文档每提交至少一份 | 无自动执行，靠判断。出现第二次就补执行者                |

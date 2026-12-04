@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- **决策** 用 correct 流程审查 git 历史，把靠"记得做"的规则换成执行者：pre-commit hook 跑 `npm run check`（证据：`48b8762` 格式修补提交、首次 v0.4.0 tag 因格式失败）；`check:pack`（证据：`d4a5241` 的悬空 `types`）；README 按钮标签与 `STRINGS` 配对检查（证据：`18f7cbf` 之后 README.zh.md 仍有三处改写）；`test/bundle.test.ts`（证据：双信封事故 bundle 只剩 `require("react")`）。AGENTS.md 加"规则与执行者"表。
 - **修复** `package.json` 的 `types` 指向从未生成的 `lib/index.d.ts`（tsdown `dts: false`），TS 消费者会报找不到声明；删除。同时 tsconfig 加 `erasableSyntaxOnly`、`@types/node` 26→22 对齐 `engines`。
 - **发布** `0.4.0` 经 CI（OIDC + provenance）。tag 未签名（ssh 签名 key 登记需 `gh auth refresh -s admin:ssh_signing_key` 的浏览器确认，用户不在电脑旁，留待下次）。
 - **事件** 第一次 `v0.4.0` 的 Release 工作流因 Biome 格式错误（TODO.md 表格）失败——提交前没跑 `npm run check`；重打 tag 后通过。
