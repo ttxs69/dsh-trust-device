@@ -1,0 +1,107 @@
+const must = <T>(v: T | undefined): T => {
+  if (v === undefined) throw new Error('missing value in test')
+  return v
+}
+
+// Host half: route registration, the status payload, and the public PWA pair,
+// exercised against a fake DSH context so no live host is needed.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { apply, type ExactRoute, type FetchRoute, type HostContext, readSessionCookie } from '../src/index.ts'
+
+function fakeCtx(token = 'tok_abcdefghijklmnopqrstuvwxyz0123') {
+  const fetchRoutes = new Map<string, FetchRoute>()
+  const exactRoutes = new Map<string, ExactRoute>()
+  const ctx: HostContext = {
+    connection: {
+      authenticatedUrl: root => root + '?token=' + token,
+      fetch: { register: r => void fetchRoutes.set(r.path, r) },
+    },
+    webServer: { getOrigin: () => 'http://127.0.0.1:3080', register: r => void exactRoutes.set(r.path, r) },
+    webApp: { getAdvertisedUrl: () => 'https://mac.example.ts.net/' },
+    effect: setup => setup(),
+  }
+  apply(ctx)
+  return { ctx, fetchRoutes, exactRoutes }
+}
+const serve = (route: ExactRoute, url: string) => {
+  let status = 0
+  let body = ''
+  route.handler(
+    { url },
+    {
+      writeHead: s => {
+        status = s
+      },
+      end: b => {
+        body = b
+      },
+    },
+  )
+  return { status, body }
+}
+
+test('registers two authenticated fetch routes and two public exact routes', () => {
+  const { fetchRoutes, exactRoutes } = fakeCtx()
+  assert.deepEqual([...fetchRoutes.keys()], ['/api/__trust/status', '/api/__trust/renew'])
+  assert.deepEqual([...exactRoutes.keys()], ['/__trust/pwa', '/__trust/manifest.webmanifest'])
+})
+
+test('status carries the token-bearing install URL and the session decoded from the cookie', async () => {
+  const { fetchRoutes } = fakeCtx()
+  const issuedAt = Date.now() - 86_400_000,
+    expiresAt = issuedAt + 90 * 86_400_000
+  const b64 = Buffer.from(JSON.stringify({ issuedAt, expiresAt })).toString('base64url')
+  const res = await must(fetchRoutes.get('/api/__trust/status')).fetch(
+    new Request('https://mac.example.ts.net/api/__trust/status', {
+      headers: { cookie: 'dsh-auth-x=v1.' + b64 + '.sig' },
+    }),
+  )
+  assert.equal(res.status, 200)
+  const j = (await res.json()) as Record<string, unknown>
+  assert.equal(j.installUrl, 'https://mac.example.ts.net/__trust/pwa?token=tok_abcdefghijklmnopqrstuvwxyz0123')
+  assert.equal(j.advertisedUrl, 'https://mac.example.ts.net/')
+  assert.equal((j.session as { remainingDays: number }).remainingDays.toFixed(0), '89')
+  assert.equal(j.renewAfterElapsedDays, 1)
+})
+
+test('renew redirects to the authenticated URL', async () => {
+  const { fetchRoutes } = fakeCtx()
+  const route = must(fetchRoutes.get('/api/__trust/renew'))
+  const res = await route.fetch(new Request('https://mac.example.ts.net/api/__trust/renew'))
+  assert.equal(res.status, 302)
+  assert.equal(res.headers.get('location'), 'https://mac.example.ts.net/?token=tok_abcdefghijklmnopqrstuvwxyz0123')
+  assert.equal(res.headers.get('cache-control'), 'no-store')
+})
+
+test('the public PWA page serves no token; the manifest echoes one only when well-formed', () => {
+  const { exactRoutes } = fakeCtx()
+  const page = serve(must(exactRoutes.get('/__trust/pwa')), '/__trust/pwa')
+  assert.equal(page.status, 200)
+  assert.ok(!page.body.includes('tok_abc'), 'page HTML never embeds the launch token')
+  const ok = JSON.parse(
+    serve(
+      must(exactRoutes.get('/__trust/manifest.webmanifest')),
+      '/__trust/manifest.webmanifest?token=tok_abcdefghijklmnopqrstuvwxyz0123',
+    ).body,
+  )
+  assert.equal(ok.start_url, '/__trust/pwa?token=tok_abcdefghijklmnopqrstuvwxyz0123')
+  const bad = JSON.parse(
+    serve(must(exactRoutes.get('/__trust/manifest.webmanifest')), '/__trust/manifest.webmanifest?token=short').body,
+  )
+  assert.equal(bad.start_url, '/__trust/pwa')
+})
+
+test('readSessionCookie tolerates malformed cookies and honours the clock', () => {
+  const req = (cookie: string) => ({ headers: { get: () => cookie } })
+  const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
+  assert.equal(readSessionCookie(req('other=1')), null)
+  assert.equal(readSessionCookie(req('dsh-auth-a=v1.not-base64!.x')), null)
+  const t0 = 1_700_000_000_000
+  const s = readSessionCookie(
+    req('dsh-auth-a=v1.' + b64({ issuedAt: t0, expiresAt: t0 + 2 * 86_400_000 }) + '.sig'),
+    t0 + 86_400_000,
+  )
+  assert.equal(s?.version, 1)
+  assert.equal(s?.remainingDays, 1)
+})

@@ -4,6 +4,8 @@
 
 ## 2026-12-04
 
+- **工程化第 2 步：TypeScript 迁移**。`src/index.ts` / `src/client.ts` / `src/pwa-page.ts`，tsconfig 对齐 `dsh-usage-state`（strict + noUncheckedIndexedAccess），tsdown 产出 `lib/index.js`（ESM）和 `lib/client.js`（模块加载器信封）；`npm run check` 加入 typecheck、build、`verify:artifacts`。QR 编码器从手写 290 行换成 `qrcode-generator`（打进 bundle，61 KB / gzip 14 KB），测试改为 jsQR 解码 + 尺寸断言，新增 `apply.test.ts` 用假宿主覆盖路由/状态/manifest/Cookie 解析。真实宿主 e2e 通过。
+- **发现并修复**：`qrcode-generator` 默认 `stringToBytes` 是 Latin-1，非 ASCII 会被破坏——client 里覆盖为 UTF-8；面板主题色原先按写死的中文 title 找按钮，英文界面下会失配——改为按当前语言的 title 查找。
 - **工程化第 1 步**（`0e639f7`…`8942d5f`）：Biome 2.6 lint+format（配置沿用仓库既有风格），修掉 4 处真实问题（QR 位打包里的逗号表达式、forEach 返回值、未用的 `fmtDay`、未用的掩码参数），`npm run check` 作为唯一质量门并接入 CI；新增 PROGRESS / FEATURES / EVENTS 三份跟踪文档。
 - **npm 发布链路**：首版 `0.3.0` 手动发布（npm 不支持新包用 OIDC 首发）；`0.3.1` 由 GitHub Actions 通过 Trusted Publishing + provenance 发布（`a1892d1`）。CI：`ci.yml`（npm ci / test / pack 预检 / README 配对检查），`release.yml`（tag → 版本校验 → publish）。
 - **改名** `dsh-trust-device` → `@ttxs69/dsh-trust-device`（`29a6176`）。

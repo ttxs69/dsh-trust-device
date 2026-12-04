@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!docs", "!biome.json"]
+    "includes": ["**", "!docs", "!biome.json", "!lib"]
   },
   "formatter": {
     "enabled": true,

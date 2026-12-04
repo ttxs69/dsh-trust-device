@@ -20,7 +20,7 @@
 ## 工程化（2026-12-04 记录，按此顺序做）
 
 - [x] 1. 工程配置：Biome（lint+format，对齐仓库既有风格：单引号/无分号/2 空格），`npm run check` = lint + test + check:readme，CI 复用；typecheck 在第 2 步加入 check。
-- [ ] 2. 迁移到 TypeScript：`lib/index.mjs` → `src/index.ts`，`lib/client.js` → `src/client.tsx`（React.createElement 可保留）。前提要先确认 DSH 插件的加载方式：`dsh.client.inject` 直接注入源文件、`dsh.bundle.patch` 指向包内文件——TS 需要构建步骤产出 `lib/`（`files` 仍只发构建产物；`dsh plugin add` 会跑 `pnpm install`，确认 `prepare`/`prepublishOnly` 是否执行），以及宿主 API 的类型从哪来（`@deepseek-ai/*` 作 peerDependencies + `peerDependenciesMeta` optional，参考 awesome 贡献指南里的 peer range 写法）。二维码编码器及其逐字节测试是迁移的安全网，先迁它。
+- [x] 2. 迁移到 TypeScript（`src/*.ts` + tsdown，`lib/` 为提交的构建产物，`npm run check` 守住产物一致）；QR 改用 `qrcode-generator`（替代手写编码器；覆盖其 Latin-1 默认编码为 UTF-8）；宿主对链接目录的 host 半边不热重载，需重启 `dsh web`。
 - [ ] 3. AGENTS.md：写清规范——目录结构、`npm run check` 是唯一质量门、conventional commits、README 双语配对规则（改一侧必须改另一侧，`check:readme` 会拦）、安全模型红线（不存不造 token、路由必须经 `ctx.effect`、`/__trust/*` 公开路由不得含秘密）、发版流程（tag 触发，首版 OIDC 限制已过去）。
 
 ## 之后

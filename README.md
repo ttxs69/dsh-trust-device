@@ -131,7 +131,12 @@ UI text follows DSH's language (zh/en); the install page follows the phone's lan
 
 ## Development
 
-- `lib/index.mjs` — host half (two authenticated routes, the public PWA page + manifest)
-- `lib/client.js` — browser half (sidebar entry, panel, embedded QR encoder: byte mode / ECC M / versions 1–10)
-- `npm test` — `test/qr.test.mjs`; `npm run test:e2e` — `test/e2e.mjs` (needs a live `dsh web` behind `tailscale serve`, a curl cookie jar in `DSH_COOKIE_JAR`, Google Chrome): every version 1–10 is byte-identical to the `qrcode` reference library at the same mask and decodes with jsQR
--
+TypeScript, built with [tsdown](https://tsdown.dev); `lib/` holds the committed build output (`npm run build`) and must stay in step with `src/`.
+
+- `src/index.ts` — host half (two authenticated routes, the public PWA page + manifest; structural types for the DSH services it touches)
+- `src/client.ts` — browser half (sidebar entry, panel; bundled with `qrcode-generator`, only `react` comes from the host)
+- `src/pwa-page.ts` — the public install page
+- `npm run check` — the single quality gate: Biome lint/format, `tsc --noEmit`, build, unit tests, README pair check, and that `lib/` matches the committed build. CI runs exactly this.
+- `npm test` — `test/qr.test.ts` (versions 1–10 decode with jsQR, UTF-8) and `test/apply.test.ts` (routes, status payload, manifest, cookie parsing against a fake host)
+- `npm run test:e2e` — `test/e2e.mjs` against a live `dsh web` (needs `tailscale serve`, a curl cookie jar in `DSH_COOKIE_JAR`, Google Chrome)
+- A linked checkout's host half is not re-loaded by `dsh plugin remove` + `add` inside a running `dsh web`; restart `dsh web` to pick up host-side changes.

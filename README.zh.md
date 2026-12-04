@@ -131,7 +131,12 @@ bundle patch 插入插件行时带一份默认配置，可在 profile 中修改�
 
 ## 开发
 
-- `lib/index.mjs` —— 宿主侧（两个需鉴权的路由、公开的 PWA 页面 + manifest）
-- `lib/client.js` —— 浏览器侧（侧栏入口、面板、内置二维码编码器：字节模式 / ECC M / 版本 1–10）
-- `npm test` —— `test/qr.test.mjs`；`npm run test:e2e` —— `test/e2e.mjs`（需要一个跑在 `tailscale serve` 后面的 `dsh web`、curl cookie 罐路径放在 `DSH_COOKIE_JAR`、Google Chrome）：版本 1–10 在相同掩码下与 `qrcode` 参考库逐字节一致，并可用 jsQR 解码
-- `npm run check:readme` —— 校验 `README.md` 与 `README.zh.md` 的代码块和标题数一致
+TypeScript，用 [tsdown](https://tsdown.dev) 构建；`lib/` 是提交进仓库的构建产物（`npm run build`），必须与 `src/` 保持一致。
+
+- `src/index.ts` —— 宿主侧（两个需鉴权的路由、公开的 PWA 页面 + manifest；对用到的 DSH 服务只做结构化类型声明）
+- `src/client.ts` —— 浏览器侧（侧栏入口、面板；打包时内联 `qrcode-generator`，只有 `react` 来自宿主）
+- `src/pwa-page.ts` —— 公开安装页
+- `npm run check` —— 唯一质量门：Biome lint/format、`tsc --noEmit`、构建、单元测试、README 配对检查，以及 `lib/` 与提交的构建一致。CI 跑的就是它。
+- `npm test` —— `test/qr.test.ts`（版本 1–10 可被 jsQR 解码、UTF-8）和 `test/apply.test.ts`（路由、状态载荷、manifest、Cookie 解析，对着假宿主）
+- `npm run test:e2e` —— `test/e2e.mjs`，针对真实 `dsh web`（需要 `tailscale serve`、curl cookie 罐路径放在 `DSH_COOKIE_JAR`、Google Chrome）
+- 链接的本地目录在 `dsh web` 运行期间，`dsh plugin remove` + `add` 不会重新加载宿主侧代码；宿主侧改动要重启 `dsh web`。

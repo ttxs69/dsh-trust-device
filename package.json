@@ -3,9 +3,12 @@
   "version": "0.3.1",
   "description": "DSH: remote-access panel with QR + sliding cookie renewal for trusted devices",
   "type": "module",
-  "main": "lib/index.mjs",
+  "main": "lib/index.js",
   "exports": {
-    ".": "./lib/index.mjs",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
     "./client": "./lib/client.js",
     "./package.json": "./package.json"
   },
@@ -32,15 +35,19 @@
   "scripts": {
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "node --test test/qr.test.mjs",
+    "test": "node --test test/qr.test.ts test/apply.test.ts",
     "test:e2e": "node test/e2e.mjs",
     "check:readme": "node scripts/check-readme-pair.mjs",
-    "check": "npm run lint && npm test && npm run check:readme",
-    "test:pack": "npm pack --dry-run"
+    "check": "npm run lint && npm run typecheck && npm run build && npm test && npm run check:readme && npm run verify:artifacts",
+    "test:pack": "npm pack --dry-run",
+    "typecheck": "tsc --noEmit",
+    "build": "tsdown",
+    "verify:artifacts": "git diff --exit-code --stat -- lib"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
     "tsdown": "^0.23.8",
@@ -54,5 +61,9 @@
   "homepage": "https://github.com/ttxs69/dsh-trust-device#readme",
   "engines": {
     "node": ">=22"
-  }
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
+  },
+  "types": "lib/index.d.ts"
 }
