@@ -30,7 +30,7 @@ Copy-paste is only a fallback: the panel's **复制授权链接** is for devices
 Nothing. Every day of use the page silently renews the cookie; a device you keep using never logs out.
 
 - **Idle for 90 days**: the panel or app asks for the authorization link once; paste it from any signed-in device.
-- **Lost device**: remove it from the tailnet (Tailscale admin → Machines), or whatever network/access layer sits in front of DSH. To end **every** browser session at once, delete the `client-connection/browser-session` record in `~/.dsh/.credentials.yaml` and restart `dsh`. Restarting also rotates the launch token, so old QR codes and links stop working.
+- **Lost device**: remove it from the tailnet (Tailscale admin → Machines), or whatever network/access layer sits in front of DSH. To end **every** browser session at once, delete the `client-connection/browser-session` record in `$DSH_HOME/.credentials.yaml` (`~/.dsh` by default) and restart `dsh`. Restarting also rotates the launch token, so old QR codes and links stop working.
 
 ## Requirements
 
