@@ -1,20 +1,30 @@
 # @ttxs69/dsh-trust-device
 
+> Remote access for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web: scan a QR code with your phone and you are signed in — on the browser, or as an iOS Home Screen app.
+
 **Status:** early (v0.3.x), actively maintained — interfaces may change. · [MIT](LICENSE) · [`@ttxs69/dsh-trust-device` on npm](https://www.npmjs.com/package/@ttxs69/dsh-trust-device)
 
-A [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web plugin: a **Remote Access** panel with a QR code that signs your phone in, **sliding cookie renewal** so a device you use never logs out, and a **login page for iOS Home Screen web apps**.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/panel-dark.png">
+  <img src="docs/panel-light.png" alt="The Remote access panel: a QR code with the hint 'Scan with your phone camera, then on the page that opens: Share → Add to Home Screen'" width="420">
+</picture>
 
-Without it, `dsh web` prints its launch-token URL once at startup, the session cookie expires on a fixed schedule even for a daily device, and an iOS Home Screen app never sees the cookie Safari received. This plugin addresses all three without touching DSH's auth internals.
+*The panel: one QR code and one sentence. Everything else is behind **More**.*
 
-## Install
+## Features
 
-```sh
-dsh plugin --profile web add @ttxs69/dsh-trust-device
-```
+- **One-scan sign-in** — the QR encodes the authenticated URL; the page it opens signs the device in and walks you through *Add to Home Screen*.
+- **Sliding renewal** — every day of use the page renews the session cookie, so a device you keep using never logs out.
+- **iOS Home Screen app** — a per-install manifest lets the installed app sign its own isolated cookie jar in on first launch.
+- **Two languages, each in the right place** — UI text follows DSH's language (zh/en); the install page follows the phone's.
+- **No changes to DSH's auth** — built on the public plugin API (`connection`, `webServer`, `webApp`).
 
-Reload the page once: **远程访问** appears at the bottom of the sidebar. `dsh web` must be reachable from the phone over HTTPS — see [Requirements](#requirements); with Tailscale this is one command.
+## Why
 
-Local checkout instead: `dsh plugin --profile web add /path/to/dsh-trust-device`. The bundle patch inserts one Loader row (`inject: [connection, webServer, webApp]`) and applies without a restart; host-side changes to a linked checkout are not hot-replaced — `remove`, then `add` again.
+`dsh web` prints its launch-token URL once at startup, the session cookie expires on a fixed schedule even for a daily device, and an iOS Home Screen app never sees the cookie Safari received. This plugin addresses all three papercuts without touching DSH's auth internals.
+
+> [!IMPORTANT]
+> The QR code **is** a login credential: anyone who scans it gets a session. Show it only to devices you trust, and do not post screenshots of your real panel. (The one above encodes an example address.)
 
 ## Connect a phone
 
@@ -36,7 +46,8 @@ Nothing. Every day of use the page silently renews the cookie; a device you keep
 
 The plugin is network-agnostic: it does not call Tailscale (or any other VPN) and only builds links from the address DSH advertises.
 
-**Browser-only use works over plain `http://`** (for example `http://192.168.x.x:3080` on a LAN): DSH's session cookie is `HttpOnly; SameSite=Strict` and only carries `Secure` when DSH's own listener terminates TLS, so sign-in, the QR and sliding renewal all work. What does *not* work without HTTPS:
+> [!NOTE]
+> **Browser-only use works over plain `http://`** (for example `http://192.168.x.x:3080` on a LAN): DSH's session cookie is `HttpOnly; SameSite=Strict` and only carries `Secure` when DSH's own listener terminates TLS, so sign-in, the QR and sliding renewal all work. What does *not* work without HTTPS:
 
 - **iOS Home Screen app (PWA).** Web-app manifests need a secure context; over `http://`, Add to Home Screen gives a bookmark-like shortcut, not a standalone app.
 - **Copy buttons.** `navigator.clipboard` is secure-context-only; select the link manually instead.
@@ -62,6 +73,20 @@ Whichever you choose, set in the web profile: `web-runtime.publicUrl: https://<t
 - `/__trust/pwa` and its manifest are public and serve no secret; the page only forwards a token the user pastes to DSH's own exchange route.
 - The status route decodes the browser cookie's JSON payload (`issuedAt`/`expiresAt`) for display only — the connection has already verified the signature.
 - Cookies are HttpOnly, SameSite=Strict, host-only; the signing secret never leaves DSH's credentials store.
+
+## Troubleshooting
+
+**The panel shows a 401, or the install page says the link expired.**
+`dsh web` was restarted and rotated its launch token. Scan the new QR from the computer once; already-installed devices keep their cookie.
+
+**Add to Home Screen does not offer a full-screen app.**
+The page was opened over plain `http://`. Web-app manifests need HTTPS — see [Requirements](#requirements).
+
+**The copy buttons do nothing.**
+Same cause: `navigator.clipboard` is secure-context-only. Select the link manually, or switch to HTTPS.
+
+**Cannot reach the computer from the phone.**
+The phone is not on the computer's network (Tailscale disconnected, or the address changed). Cookies are bound to the host name, so a changed LAN IP also means signing in again.
 
 ## Configuration
 
