@@ -4,6 +4,7 @@
 
 ## 2026-12-04
 
+- **修复** `package.json` 的 `types` 指向从未生成的 `lib/index.d.ts`（tsdown `dts: false`），TS 消费者会报找不到声明；删除。同时 tsconfig 加 `erasableSyntaxOnly`、`@types/node` 26→22 对齐 `engines`。
 - **发布** `0.4.0` 经 CI（OIDC + provenance）。tag 未签名（ssh 签名 key 登记需 `gh auth refresh -s admin:ssh_signing_key` 的浏览器确认，用户不在电脑旁，留待下次）。
 - **事件** 第一次 `v0.4.0` 的 Release 工作流因 Biome 格式错误（TODO.md 表格）失败——提交前没跑 `npm run check`；重打 tag 后通过。
 - **决策** 供应链基线对齐 OpenSSF Scorecard：Dependabot、CodeQL、OSV、Scorecard 发布、action 固定 SHA、分支保护（仅禁 force-push/删除，不强制 PR）、SECURITY.md。未做：签名 tag（Signed-Releases）、强制 PR review（Code-Review）、CII 徽章。

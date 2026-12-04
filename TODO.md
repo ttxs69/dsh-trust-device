@@ -21,6 +21,7 @@
 
 - [x] 1. 工程配置：Biome（lint+format，对齐仓库既有风格：单引号/无分号/2 空格），`npm run check` = lint + test + check:readme，CI 复用；typecheck 在第 2 步加入 check。
 - [x] 2. 迁移到 TypeScript（`src/*.ts` + tsdown，`lib/` 为提交的构建产物，`npm run check` 守住产物一致）；QR 改用 `qrcode-generator`（替代手写编码器；覆盖其 Latin-1 默认编码为 UTF-8）；宿主对链接目录的 host 半边不热重载，需重启 `dsh web`。
+- [x] 2b. TS 配置审查修正：删掉指向不存在 `lib/index.d.ts` 的 `types` 字段（dts 不生成，无人作为库 import）；tsconfig 加 `erasableSyntaxOnly`（测试靠 Node type stripping 运行，让 tsc 替它把关）；`@types/node` 钉到最低支持的 major `^22`（原 26，比 engines 新 4 个 major）。未动：单 tsconfig 混 Node/DOM（三个源文件不值得拆）、tsconfig target 与 tsdown 不一致（noEmit 下无影响）。
 - [x] 3. AGENTS.md：改动前的阅读顺序、目录与边界（只改 src/、lib 是产物、宿主侧不热重载、信封由 tsdown 提供）、安全红线、唯一质量门、README 配对与四份跟踪文档分工、提交与发版规则。
 
 ## 发版与治理（2026-12-04 记录）

@@ -5,10 +5,7 @@
   "type": "module",
   "main": "lib/index.js",
   "exports": {
-    ".": {
-      "types": "./lib/index.d.ts",
-      "default": "./lib/index.js"
-    },
+    ".": "./lib/index.js",
     "./client": "./lib/client.js",
     "./package.json": "./package.json"
   },
@@ -46,7 +43,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^22",
     "@types/react": "^19.3.3",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4",
@@ -64,6 +61,5 @@
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4"
-  },
-  "types": "lib/index.d.ts"
+  }
 }
