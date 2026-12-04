@@ -1,5 +1,5 @@
 {
-  "name": "dsh-trust-device",
+  "name": "@ttxs69/dsh-trust-device",
   "version": "0.3.0",
   "description": "DSH: remote-access panel with QR + sliding cookie renewal for trusted devices",
   "type": "module",
@@ -30,10 +30,17 @@
   ],
   "scripts": {
     "test": "node --test test/qr.test.mjs",
-    "test:e2e": "node test/e2e.mjs"
+    "test:e2e": "node test/e2e.mjs",
+    "test:pack": "npm pack --dry-run"
   },
   "devDependencies": {
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ttxs69/dsh-trust-device.git"
+  },
+  "bugs": "https://github.com/ttxs69/dsh-trust-device/issues",
+  "homepage": "https://github.com/ttxs69/dsh-trust-device#readme"
 }

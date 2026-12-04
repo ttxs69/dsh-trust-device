@@ -1,4 +1,4 @@
-# dsh-trust-device
+# @ttxs69/dsh-trust-device
 
 A [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web plugin: a **Remote Access** panel with a QR code of the authenticated URL, **sliding cookie renewal**, and a **login page for iOS home-screen web apps** (whose cookie jar is isolated from Safari).
 
@@ -9,7 +9,7 @@ A [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) web 
 1. Keep `dsh web` behind `tailscale serve` (tailnet only) and set in the web profile:
    `connection.trustedHosts: [<machine>.<tailnet>.ts.net]`, `connection.cookieMaxAgeDays: 90`,
    `web-runtime.publicUrl: https://<machine>.<tailnet>.ts.net/`.
-2. Install the plugin: `dsh plugin --profile web add dsh-trust-device`. Reload the page once; a QR icon appears at the bottom of the sidebar under **远程访问**.
+2. Install the plugin: `dsh plugin --profile web add @ttxs69/dsh-trust-device`. Reload the page once; a QR icon appears at the bottom of the sidebar under **远程访问**.
 
 ### New phone or tablet (any device with Tailscale on)
 
@@ -39,11 +39,15 @@ Open the app or page and use DSH. Nothing else to do: every day of use the page 
 ## Install
 
 ```sh
-dsh plugin --profile web add dsh-trust-device      # from npm (once published)
+dsh plugin --profile web add @ttxs69/dsh-trust-device      # from npm (once published)
 dsh plugin --profile web add /path/to/dsh-trust-device   # local checkout
 ```
 
-The plugin's bundle patch inserts one Loader row (`inject: [connection, webServer, webApp]`); the Plugin Manager applies it without a restart. Host-side changes to a linked checkout are not hot-replaced: run `dsh plugin --profile web remove dsh-trust-device` then `add` again.
+The plugin's bundle patch inserts one Loader row (`inject: [connection, webServer, webApp]`); the Plugin Manager applies it without a restart. Host-side changes to a linked checkout are not hot-replaced: run `dsh plugin --profile web remove @ttxs69/dsh-trust-device` then `add` again.
+
+## Releasing
+
+Bump `version` in `package.json`, commit, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The `release.yml` workflow checks the tag matches the package version, runs the tests, and publishes to npm via GitHub Actions Trusted Publishing (OIDC, with provenance) — no npm token is stored anywhere. CI (`npm ci`, `npm test`, `npm pack --dry-run`) runs on every push and pull request.
 
 ## Configuration
 

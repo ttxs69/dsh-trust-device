@@ -3,7 +3,7 @@
 # shared /api channel, and serves the public PWA login page.
 - insert:
     - id: trust-device
-      name: 'dsh-trust-device'
+      name: '@ttxs69/dsh-trust-device'
       inject:
         - connection
         - webServer

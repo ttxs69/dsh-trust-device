@@ -1,26 +1,34 @@
 # TODO
 
-## 已完成
-- [x] v0.1.0：owner-only 精确路由 `/api/__trust/status`、`/api/__trust/renew`；侧栏入口 + 弹出面板（授权链接二维码、复制、本机重新登录）
-- [x] 二维码编码器：v1–v10 码字流与 qrcode 参考库逐字节一致，jsQR 独立解码通过（含随机/中文样本）
-  - 修了两处 bug：对齐图案跳过规则（只跳过与定位图案重叠的三个中心）；不等长分块时长块排在后面（ISO 18004）
-- [x] `test/qr.test.mjs`（node:test），`npm test` 可跑
-- [x] v0.2.0：`cookieMaxAgeDays` 调回 90；状态路由解码 cookie 载荷（请求已由 connection 验签，纯展示）返回 issuedAt/expiresAt/remainingDays；面板显示到期/剩余天数 + "立即续期"；自动续期改为按已用天数触发
-- [x] iOS 主屏幕 App 的 cookie 与 Safari 隔离 → 公开的 `/__trust/pwa` 登录页 + 按安装生成的 manifest（start_url 带 token），扫码 → 分享 → 添加到主屏幕，不用粘贴
-- [x] 面板精简：一张码 + 一句话，其余收进「更多」
-- [x] 修亮色主题下深底深字：颜色从宿主侧栏取，e2e 断言对比度 ≥ 4.5:1
-- [x] 所有路由注册走 `ctx.effect`（remove 时正确释放；重复公开路由容忍）
-- [x] 设备日志（build + UA → `~/.dsh/logs/trust-device.log`）+ 旧 bundle 自愈（host 公布 clientBuild，浏览器不一致则 reload 一次）
-- [x] `test/e2e.mjs`（`npm run test:e2e`）：无头 Chrome 以 iPhone/iPad 设备描述、全新 cookie 罐子跑完 安装页 → manifest → GUI → 面板 → 对比度 → build 自检
-- [x] i18n：面板 zh/en（跟随 DSH `ctx.locale`），安装页按 `navigator.language`
-- [x] `renewAfterElapsedDays` 插件 config（默认 1）
-- [x] 开发备忘：已链接包的 host 侧改动不会被 HMR 替换，需 `dsh plugin --profile web remove` + `add`（或重启 DSH）
+## 已完成（v0.1.0 → v0.3.0，已推 GitHub ttxs69/dsh-trust-device）
+- [x] owner-only 精确路由 `/api/__trust/status`、`/api/__trust/renew`；侧栏入口 + 面板
+- [x] 二维码编码器 v1–v10（与 qrcode 参考库逐字节一致；jsQR 解码通过）；`npm test`（test/qr.test.mjs）
+- [x] `cookieMaxAgeDays` 90 + 滑动续期（`renewAfterElapsedDays` config，默认 1）；面板显示剩余天数 / 立即续期
+- [x] iOS PWA：`/__trust/pwa` 登录页 + 按安装生成的 manifest（start_url 带 token）；扫码 → 分享 → 添加到主屏幕
+- [x] 面板精简（一张码一句话，其余「更多」）；亮色主题可读（颜色取自宿主侧栏）
+- [x] 所有路由注册走 `ctx.effect`（remove 正确释放）
+- [x] 设备日志 build+UA → `~/.dsh/logs/trust-device.log`；旧 bundle 自愈（clientBuild）
+- [x] `test/e2e.mjs`（`npm run test:e2e`，无头 Chrome + iPhone 描述符 + 全新 cookie 罐子）
+- [x] i18n zh/en（面板跟随 ctx.locale，安装页按 navigator.language）
+- [x] npm login 完成（ttxs69）；未发布任何版本（unscoped 名未被占用）
 
-## 下一步
-- [ ] **发布 v0.3.0**：`npm pack` 产物检查 → `npm publish`（需确认 npm 登录态与包名可用）→ 在 awesome-dsh-plugin 提交 PR
-- [ ] **README 校对**：安装说明改为 npm 包名；补充 config 与 i18n 说明
-- [ ] **v11+ 二维码**：当前授权链接 ~100 字符 → v6，余量充足；只在 URL 显著变长时再做
+## 进行中：改名 + CI 自动发布（本轮未完成，代码尚未提交）
+- [ ] 包名改为 **`@ttxs69/dsh-trust-device`**：改 `package.json`（name/repository/bugs/homepage）、`cordis.patch.yml` 的 row `name`、README 的安装/卸载命令
+- [ ] 生成 `package-lock.json`（`rm -rf node_modules package-lock.json && npm install`），CI 需要 `npm ci`
+- [ ] 新增 `.github/workflows/ci.yml`（push/PR：npm ci + npm test + npm pack --dry-run）
+- [ ] 新增 `.github/workflows/release.yml`（tag v* → 校验 tag==version → `npm publish --access public --provenance`，permissions id-token: write，environment release）
+- [ ] 本地重新 link：`dsh plugin --profile web remove dsh-trust-device` → `add /Users/sarace/dev/dsh-trust-device`；用 cookie 罐 /tmp/dsh-cookie7.txt 验证 `/api/__trust/status` 200、`/__trust/pwa` 200
+- [ ] README 加「Releasing」段；提交、推送
+- [ ] npmjs.com 配置 Trusted Publisher（GitHub Actions / ttxs69/dsh-trust-device / release.yml）——新包需先在 npm 站点为"新包"预配置 trusted publisher（用户操作）
+- [ ] `git tag v0.3.0 && git push origin v0.3.0` 触发 CI 发布；`gh run watch`；`npm view @ttxs69/dsh-trust-device version` 确认
+- [ ] 发布后在 awesome-dsh-plugin 提交 PR
 
-## 想法
-- "已信任的设备列表"做不到：DSH 所有浏览器共享一个 owner Peer，没有设备级会话；只能整体撤销（删 credential 记录 + 重启）。文档里说清楚。
-- 续期时顺便提示"当前网络路径"（直连/Peer Relay/DERP），复用 Tailscale 的状态——超出本插件范围，另起。
+## 之后
+- [ ] v11+ 二维码（仅当授权 URL 显著变长；当前 ~100 字符 = v6）
+
+## 环境备忘（压缩后继续用）
+- DSH web 进程由用户在 fish 终端手动启动（pid 81856，2026-12-04 08:44），launch token 只在该终端；服务端验证用已签发 cookie：`-b /tmp/dsh-cookie7.txt`（对 ts.net 主机名有效，跨 DSH 重启有效）
+- 已链接包的 host 侧改动 HMR 不替换：必须 remove + add；改 `~/.dsh/profiles/web/cordis.patch.yml` 的 connection 配置会 HMR 重载 connection 并断开当前会话
+- 不要用后台 `terminal_send` 控制 pty 里的前台进程（作业结束会 SIGTERM 它）；`npm publish` 的 EOTP 需要用户在浏览器确认 2FA
+- DERP：900 sg（derp.huisa.win）、901 hz（derp-hz.huisa.win:8443，阿里云杭州 218.244.143.45，自建 LE 证书 acme.sh DNS-01，cron 续期）；两端 home DERP = hz；40 分钟监控零翻动
+- Playwright 可用：`createRequire('/Users/sarace/jobsync/package.json')` + `chromium.launch({channel:'chrome', args:['--no-proxy-server']})`
