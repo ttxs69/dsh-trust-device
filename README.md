@@ -4,6 +4,8 @@
 
 **Status:** early (v0.3.x), actively maintained — interfaces may change. · [MIT](LICENSE) · [`@ttxs69/dsh-trust-device` on npm](https://www.npmjs.com/package/@ttxs69/dsh-trust-device)
 
+[Install](#install) · [Connect a phone](#connect-a-phone) · [How it works](#how-it-works) · [Requirements](#requirements) · [Security](#security-model) · [Troubleshooting](#troubleshooting)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/panel-dark.png">
   <img src="docs/panel-light.png" alt="The Remote access panel: a QR code with the hint 'Scan with your phone camera, then on the page that opens: Share → Add to Home Screen'" width="420">
@@ -19,22 +21,39 @@
 - **Two languages, each in the right place** — UI text follows DSH's language (zh/en); the install page follows the phone's.
 - **No changes to DSH's auth** — built on the public plugin API (`connection`, `webServer`, `webApp`).
 
-## Why
+## Install
 
-`dsh web` prints its launch-token URL once at startup, the session cookie expires on a fixed schedule even for a daily device, and an iOS Home Screen app never sees the cookie Safari received. This plugin addresses all three papercuts without touching DSH's auth internals.
+```sh
+# computer: one command, no restart
+dsh plugin --profile web add @ttxs69/dsh-trust-device
+# -> 'Remote access' appears at the bottom of the DSH sidebar
+
+# phone: camera -> scan the QR -> the page that opens signs this device in
+#        optional: Safari Share -> Add to Home Screen   (needs HTTPS)
+```
+
+`dsh web` must be reachable from the phone over HTTPS — see [Requirements](#requirements); with Tailscale this is one command (`tailscale serve`).
 
 > [!IMPORTANT]
 > The QR code **is** a login credential: anyone who scans it gets a session. Show it only to devices you trust, and do not post screenshots of your real panel. (The one above encodes an example address.)
 
-## Install
-
-```sh
-dsh plugin --profile web add @ttxs69/dsh-trust-device
-```
-
-Reload the page once: **Remote access** (zh: **远程访问**) appears at the bottom of the sidebar. `dsh web` must be reachable from the phone over HTTPS — see [Requirements](#requirements); with Tailscale this is one command.
-
 Local checkout instead: `dsh plugin --profile web add /path/to/dsh-trust-device`. The bundle patch inserts one Loader row (`inject: [connection, webServer, webApp]`) and applies without a restart; host-side changes to a linked checkout are not hot-replaced — `remove`, then `add` again.
+
+## How it works
+
+- The panel asks DSH for its **authenticated URL** (the same launch-token URL `dsh web` prints at startup) and encodes it as a QR code. The plugin never stores or mints a token.
+- The page the QR opens exchanges the token with DSH for a session cookie, then serves a **per-install web-app manifest** whose `start_url` carries the token — so the installed app signs its own isolated cookie jar in on first launch.
+- Each day of use the page silently renews the cookie (sliding expiry), so a device in regular use never hits the 90-day wall.
+
+## Why
+
+`dsh web` prints its launch-token URL once at startup, the session cookie expires on a fixed schedule even for a daily device, and an iOS Home Screen app never sees the cookie Safari received. This plugin addresses all three papercuts without touching DSH's auth internals.
+
+## When not to use this
+
+- You only ever use DSH in one browser on the computer it runs on — the built-in launch URL is all you need.
+- You are fine pasting the token URL by hand on each new device and re-pasting it when it expires.
+- You need remote access for people you do not trust individually; this plugin trusts whoever can reach `dsh web` *and* scan a QR you show them. Put an identity layer in front of DSH first (see Requirements).
 
 ## Connect a phone
 
