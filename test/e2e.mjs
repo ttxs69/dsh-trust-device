@@ -35,7 +35,7 @@ say('host version=' + status.version + ' clientBuild=' + status.clientBuild)
 await ctxA.clearCookies()
 say('A1 fresh jar GET / -> ' + (await pageA.goto(HOST + '/')).status() + ' (expect 401)')
 await pageA.goto(status.installUrl)
-await pageA.waitForSelector('text=已登录', { timeout: 15000 })
+await pageA.waitForSelector('text=这台设备已登录, text=This device is signed in', { timeout: 15000 })
 const manifestHref = await pageA.getAttribute('link[rel=manifest]', 'href')
 say('A2 install page shows 已登录; manifest href has token: ' + /token=/.test(manifestHref || ''))
 const manifest = await (await ctxA.request.get(HOST + manifestHref)).json()
@@ -48,7 +48,7 @@ say(
     manifest.scope,
 )
 await pageA.screenshot({ path: '/tmp/pw-A-install.png' })
-await pageA.click('text=先在 Safari 里用一下')
+await pageA.click('text=先在 Safari 里用一下, text=Try it in Safari first')
 await pageA.waitForSelector('button[title="远程访问"], button[title="Remote access"]', {
   timeout: 20000,
   state: 'attached',

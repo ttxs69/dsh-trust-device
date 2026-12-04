@@ -33,7 +33,7 @@
     "prepare": "git config core.hooksPath .githooks",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "node --test test/qr.test.ts test/apply.test.ts test/bundle.test.ts",
+    "test": "node --test test/qr.test.ts test/apply.test.ts test/bundle.test.ts test/pwa-page.test.ts",
     "test:e2e": "node test/e2e.mjs",
     "check:readme": "node scripts/check-readme-pair.mjs",
     "check:pack": "node scripts/check-pack.mjs",

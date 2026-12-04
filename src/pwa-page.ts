@@ -36,7 +36,7 @@ button{padding:13px 16px;border-radius:12px;border:1px solid #333;background:#2a
   function installPage(){
     if (token) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = '/__trust/manifest.webmanifest?token=' + encodeURIComponent(token); document.head.appendChild(l) }
     c.innerHTML = head('<p class="ok">✓ ' + T('这台设备已登录','This device is signed in') + '</p>') +
-      '<div class="step"><b>1</b><span>' + T('点 Safari 底部的 <span class="share">分享</span> 按钮（方框向上箭头）','Tap Safari's <span class="share">Share</span> button (square with an up arrow)') + '</span></div>' +
+      '<div class="step"><b>1</b><span>' + T('点 Safari 底部的 <span class="share">分享</span> 按钮（方框向上箭头）','Tap Safari\\'s <span class="share">Share</span> button (square with an up arrow)') + '</span></div>' +
       '<div class="step"><b>2</b><span>' + T('选「添加到主屏幕」，确认','Choose Add to Home Screen and confirm') + '</span></div>' +
       '<div class="step"><b>3</b><span>' + T('以后从主屏幕打开，全屏使用，不用再登录','Open it from the Home Screen from now on; no need to sign in again') + '</span></div>' +
       '<button class="primary" id="open">' + T('先在 Safari 里用一下','Use it in Safari for now') + '</button>' +
