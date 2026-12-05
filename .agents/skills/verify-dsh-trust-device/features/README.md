@@ -4,7 +4,7 @@ Maintained source for proving the user-facing behavior of the plugin. Read this 
 
 ## Baseline preconditions
 
-- `scripts/verify-doctor.sh` exits 0 (host up, auth wall on, cookie jar valid, Playwright + Chrome available).
+- `scripts/verify-doctor.sh` (repository root) exits 0 (host up, auth wall on, cookie jar valid, Playwright + Chrome available).
 - Host `https://saraceds-macbook-pro.tail3aa741.ts.net` over Tailscale; Chrome with `--no-proxy-server`.
 - Cookie jar at `DSH_COOKIE_JAR` (default `/tmp/dsh-cookie7.txt`), read-only.
 - If the doctor warns about `clientBuild`, the host half is stale: journeys run against old host code. Say so in the report; do not restart `dsh web`.

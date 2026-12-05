@@ -15,7 +15,7 @@
 - [x] npm Trusted Publisher 配好（须勾选 Allow npm publish）；CI OIDC 发布验证通过：`0.3.1`，provenance 已入透明日志
 - [x] registry `latest=0.3.1`、tarball 200、npmmirror 同步；干净 profile `dsh plugin add @ttxs69/dsh-trust-device` 安装成功
 - [x] 仓库加 `dsh-plugin` topic；GitHub Release v0.3.1
-- [ ] 仓库满 1 天后（北京时间 2026-12-05 03:52 之后）向 awesome-dsh-plugin/awesome-dsh-plugin 提 PR：只加 `data/plugins/ttxs69__dsh-trust-device.yml`（category `remote`，条目内容在 /tmp/ttxs69__dsh-trust-device.yml）；不手改 README；PR 后只留一条评论
+- [x] 已提 PR awesome-dsh-plugin#21176（2026-12-05，仓库 2026-12-03T19:52:54Z 创建，已满 1 天）：只加 `data/plugins/ttxs69__dsh-trust-device.yml`（category `remote`），不手改 README。描述按代码改准一处：原写 "QR code of the authenticated URL"，实际编码 `status.installUrl`（`/__trust/pwa?token=…`），改为 "a QR code that signs a phone in"。被 `held: author` 后：推修复到同一分支，再留一条评论说明改了什么
 
 ## 工程化（2026-12-04 记录，按此顺序做）
 
@@ -40,7 +40,8 @@
 - [x] README Copy address 事实错误已修（`b1e681e`）：它复制不带 token 的 `advertisedUrl`，给已登录设备用，不能打开安装页
 - [x] 推送 main（2026-12-04 15:2x，c2ac2d7..b1e681e）
 - [x] 开发循环最终形态：`npm run dev` + `dev.patch.yml`；个人 skill `dsh-plugin-dev` 记录通用流程
-- [ ] 改 `src/` 后或 2026-12-11 后，跑一次 `/maintain-verification-skill` 核对 `.agents/skills/verify-dsh-trust-device/features/`（上次：2026-12-04，4/4 覆盖，改 9 处）
+- [x] 2026-12-05 跑了 `/maintain-verification-skill`（`src/` 在上次核对后又改过，触发条件已满足）：4/4 覆盖，实跑 e2e A1–A7/B1–B2 与 renew.mjs R0–R2/S1–S2 全过；改 14 处文档 drift + renew.mjs 3 处 harness 缺口。产品代码未动
+- [ ] AGENTS.md:15 与 :14 自相矛盾：:14 说生产 profile 不要开 `hmr.root`，:15 却写「本机 profile patch 已开 `root: [lib]`」。实测 `~/.dsh/profiles/web/cordis.patch.yml` 里没有 hmr 配置，:15 是旧事实。下次改 AGENTS.md 时删掉 :15 的「已开」表述
 
 ## 不做
 

@@ -19,7 +19,7 @@ The plugin has no standalone app. Its surface lives inside a running **DSH web**
 Run first, and again whenever anything looks off:
 
 ```sh
-scripts/verify-doctor.sh
+scripts/verify-doctor.sh   # from the repository root; it is not in this skill's directory
 ```
 
 Read-only. Checks: the cookie jar holds a `dsh-auth-` line; `/api/__trust/status` answers 200 with `version` and `clientBuild`; the host's `clientBuild` equals the one in `lib/client.js` (a mismatch means the host half is stale because `dsh web` was not restarted after a host-side change — report it, do not restart); cookie-less `GET /` is 401; Playwright resolves from `DSH_PLAYWRIGHT` (default `/Users/sarace/jobsync/package.json`); Google Chrome is installed. Exit 0 means worth driving.
@@ -69,5 +69,5 @@ Stable handles (match both locales; DSH picks the UI language):
 
 ## Helpers
 
-- `scripts/verify-doctor.sh` — the preflight above; exit 0/1, one line per check.
+- `scripts/verify-doctor.sh` (repository root, not this skill's directory) — the preflight above; exit 0/1, one line per check.
 - `.agents/skills/verify-dsh-trust-device/scripts/renew.mjs` — drives Sliding renewal end to end: R0–R2 (route, exchange, panel) and S1–S2 (silent trigger, via a page-side rewrite of `session.issuedAt`); writes `/tmp/pw-renew.log`: `node .agents/skills/verify-dsh-trust-device/scripts/renew.mjs`

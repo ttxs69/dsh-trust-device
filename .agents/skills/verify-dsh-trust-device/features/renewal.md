@@ -1,12 +1,12 @@
 # Sliding renewal
 
-Each day the device uses DSH the panel silently re-issues the session cookie (`renewAfterElapsedDays`, default 1); the user can also press 立即续期. 更多 shows how many days remain (only when the device holds a session cookie).
+Each day the device uses DSH the panel silently re-issues the session cookie (`renewAfterElapsedDays`, default 1; the host validates it with a schemastery Config — 0.25–365 in steps of 0.25, an invalid value fails plugin load, `src/index.ts:81-89,155`); the user can also press 立即续期. 更多 shows how many days remain (only when the device holds a session cookie).
 
 ## Sub-features
 
 - `renew-silent` the panel renews on use once the elapsed threshold passes.
 - `renew-manual` 立即续期 in 更多 calls `GET /api/__trust/renew`.
-- `renew-302` the route answers 302 to the authenticated URL. The plugin sets no cookie itself; DSH's index exchange on the redirect target re-issues it (`src/index.ts:188-193`; `src/client.ts:109-116` follows the redirect).
+- `renew-302` the route answers 302 to the authenticated URL. The plugin sets no cookie itself; DSH's index exchange on the redirect target re-issues it (`src/index.ts:199-204`; `src/client.ts:109-116` follows the redirect).
 - `renew-days` 更多 shows remaining days from `status.session`.
 
 ## How to get to it (user POV)
@@ -28,6 +28,6 @@ Preconditions:
 
 ## Gotchas
 
-- Silent renewal is observable without waiting: the trigger is `elapsedDays(session) >= renewAfterElapsedDays` computed on the client from `status.session` (`src/client.ts:117-132`). `renew.mjs` section S rewrites `session.issuedAt` back 3 days in the `/api/__trust/status` response (page-side only) and counts `/api/__trust/renew` requests: 0 with a fresh session (S1), exactly 1 with the aged one (S2). This proves the trigger, not the server honoring it — R1c proves that.
+- Silent renewal is observable without waiting: the trigger is `elapsedDays(session) >= renewAfterElapsedDays` computed on the client from `status.session` (`src/client.ts:117-132`). `renew.mjs` section S rewrites `session.issuedAt` in the `/api/__trust/status` response (page-side only) so the page computes a chosen age, and counts `/api/__trust/renew` requests: 0 at 0 days (S1), exactly 1 at `renewAfterElapsedDays + 1` days (S2), whatever the configured threshold is. This proves the trigger, not the server honoring it — R1c proves that, and requires a strictly later `expiresAt`.
 - 剩余天数 and 立即续期 only render when `status.session` is non-null (`src/client.ts:337-345`); with no session the 更多 assertion must be reported as unreachable, not weakened.
 - Not part of `npm run test:e2e`; the helper above is the harness.
