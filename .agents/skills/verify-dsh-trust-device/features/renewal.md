@@ -5,7 +5,7 @@ Each day the device uses DSH the panel silently re-issues the session cookie (`r
 ## Sub-features
 
 - `renew-silent` the panel renews on use once the elapsed threshold passes.
-- `renew-manual` 立即续期 in 更多 calls `GET /api/__trust/renew`.
+- `renew-manual` 立即续期 in 更多 calls `GET /api/__trust/renew`, then refetches status (`src/client.ts:201-211`).
 - `renew-302` the route answers 302 to the authenticated URL. The plugin sets no cookie itself; DSH's index exchange on the redirect target re-issues it (`src/index.ts:199-204`; `src/client.ts:109-116` follows the redirect).
 - `renew-days` 更多 shows remaining days from `status.session`.
 
@@ -19,12 +19,13 @@ Preconditions:
 
 - Doctor exit 0; a context with the jar cookie.
 
-- **Whole journey.** `node .agents/skills/verify-dsh-trust-device/scripts/renew.mjs` runs the steps below and prints R0–R2 and S1–S2; exit 0 is the pass.
+- **Whole journey.** `node .agents/skills/verify-dsh-trust-device/scripts/renew.mjs` runs the steps below and prints R0–R3 and S1–S2; exit 0 is the pass.
 - **Route behavior.** `ctx.request.get(HOST + '/api/__trust/renew', { maxRedirects: 0 })` → 302; `location` host is the DSH host. No `set-cookie` on this response.
 - **Exchange.** Follow the redirect → 200; a second `GET /api/__trust/status` shows `session.expiresAt` later than before. Playwright's `headersArray()` did not surface the exchange's `Set-Cookie` in the proven run — prove renewal by the extended `expiresAt`, not by the header.
 - **Session read.** `GET /api/__trust/status` → `session.remainingDays` (fractional days), `renewAfterElapsedDays`.
 - **Panel display.** Open the panel (panel.md) at ≥1024 px, click 更多: text matches `/剩余 \d+ 天|\d+ more days/` (days are floored).
-- **Proof.** `/tmp/pw-renew.log` (R0–R2, cookie values redacted).
+- **Manual button (R3).** With 更多 open: read `session.expiresAt`, then `getByRole('button', { name: /^(立即续期|Renew now)$/ }).click()` and wait for the panel's next `/api/__trust/status?build=` response (the refetch `renew()` does after `renewNow()` resolves — the mount fetch is long done). The refetched `session.expiresAt` must be strictly later; the button returns from `续期中…` / `Renewing…` to its idle label.
+- **Proof.** `/tmp/pw-renew.log` (R0–R3, cookie values redacted).
 
 ## Gotchas
 

@@ -42,7 +42,7 @@
 - [x] 开发循环最终形态：`npm run dev` + `dev.patch.yml`；个人 skill `dsh-plugin-dev` 记录通用流程
 - [x] 2026-12-05 跑了 `/maintain-verification-skill`（`src/` 在上次核对后又改过，触发条件已满足）：4/4 覆盖，实跑 e2e A1–A7/B1–B2 与 renew.mjs R0–R2/S1–S2 全过；改 14 处文档 drift + renew.mjs 3 处 harness 缺口。产品代码未动
 - [x] AGENTS.md:15 已按现状改写（`4311e30`）：生产 profile 没有 `hmr.root`，宿主侧改动要重启 `dsh web`；临时开 `root` 验证完移除
-- [ ] 「立即续期」按钮没有被任何 harness 点击过（`renew.mjs` 只走路由和静默路径，三者共用 `renewNow()`）：在 `renew.mjs` 加一步点「更多 → 立即续期」并断言 `session.expiresAt` 前移
+- [x] 「立即续期」按钮已纳入 harness（`renew.mjs` 新增 R3）：点按钮后等面板自己的 status refetch，断言 `session.expiresAt` 严格前移；实跑通过
 
 ## 不做
 

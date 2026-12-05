@@ -89,6 +89,28 @@ try {
   say('R2 更多 shows remaining days: ' + (days ? days[0] : 'NOT FOUND — ' + more.slice(0, 200)))
   if (!days) throw new Error('remaining days not shown under 更多')
 
+  // R3: the 立即续期 button itself. It calls renewNow(), then refetches status and leaves the
+  // renewing state (src/client.ts:201-211). The panel's status refetch is the "renew finished"
+  // signal (the mount fetch is long done by now); the proof is the strictly later expiresAt.
+  const renewBtn = page.locator('[role=dialog]').getByRole('button', { name: /^(立即续期|Renew now)$/ })
+  const beforeBtn = (await (await ctx.request.get(HOST + '/api/__trust/status')).json()).session?.expiresAt ?? 0
+  const refetch = page.waitForResponse(
+    r => new URL(r.url()).pathname === '/api/__trust/status' && r.url().includes('build='),
+    { timeout: 15000 },
+  )
+  await renewBtn.click()
+  const afterBtn = (await (await refetch).json()).session?.expiresAt ?? 0
+  await renewBtn.waitFor({ state: 'visible', timeout: 15000 })
+  say(
+    'R3 立即续期 clicked: session expiresAt ' +
+      new Date(beforeBtn).toISOString() +
+      ' -> ' +
+      new Date(afterBtn).toISOString() +
+      ' extended=' +
+      (afterBtn > beforeBtn),
+  )
+  if (!(afterBtn > beforeBtn)) throw new Error('session not extended after clicking 立即续期')
+
   // --- S: silent renewal trigger. The threshold is fractional days (Config: 0.25–365, default 1), so
   // instead of waiting we make the page believe the cookie has a chosen age: rewrite session.issuedAt
   // in the status response only (page-side; the host never sees it). elapsedDays() on the page reads

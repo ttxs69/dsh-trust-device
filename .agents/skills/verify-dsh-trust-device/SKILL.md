@@ -70,4 +70,4 @@ Stable handles (match both locales; DSH picks the UI language):
 ## Helpers
 
 - `scripts/verify-doctor.sh` (repository root, not this skill's directory) — the preflight above; exit 0/1, one line per check.
-- `.agents/skills/verify-dsh-trust-device/scripts/renew.mjs` — drives Sliding renewal end to end: R0–R2 (route, exchange, panel) and S1–S2 (silent trigger, via a page-side rewrite of `session.issuedAt`); writes `/tmp/pw-renew.log`: `node .agents/skills/verify-dsh-trust-device/scripts/renew.mjs`
+- `.agents/skills/verify-dsh-trust-device/scripts/renew.mjs` — drives Sliding renewal end to end: R0–R3 (route, exchange, panel, 立即续期 button) and S1–S2 (silent trigger, via a page-side rewrite of `session.issuedAt`); writes `/tmp/pw-renew.log`: `node .agents/skills/verify-dsh-trust-device/scripts/renew.mjs`
