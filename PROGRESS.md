@@ -2,6 +2,11 @@
 
 已完成的工作，按时间倒序。每条带 commit，细节看 commit 本身；待办看 [TODO.md](TODO.md)，功能清单看 [FEATURES.md](FEATURES.md)，带日期的事件看 [EVENTS.md](EVENTS.md)。
 
+## 2026-12-05
+
+- **验证 skill 维护**（`e2c534f`）：`/maintain-verification-skill` 全流程——每个 feature 文件一个只读 source reader，再对运行中的宿主实跑 `test:e2e`（A1–A7、B1–B2）和 `renew.mjs`（R0–R2、S1–S2），全绿。修 14 处文档 drift：doctor 脚本在仓库根不在 skill 目录、QR 编码的是 `installUrl`、`renewAfterElapsedDays` 的 Config 校验范围、`src/` 行号、安装页选择器写法、pwa 页在生产 profile 无 `hmr.root` 下的热重载现状。修 `renew.mjs` 3 处 harness 缺口：`expiresAt` 改严格 `>`；老化天数改为 `renewAfterElapsedDays + 1`（原来写死 3 天，配置大于 3 必失败）；S1 页面侧把 `issuedAt` 置为 now 并断言 0 次调用。产品代码未动。
+- **awesome-dsh-plugin 收录**（PR #21176）：只加 `data/plugins/ttxs69__dsh-trust-device.yml`；描述按代码改准（QR 编码的是带 token 的安装链接，不是裸授权 URL）。
+
 ## 2026-12-04
 
 - **定位收敛：极简、Tailscale-first 的扫码登录，不做设备管理**（`934df04`、`029fa06`、`2cab0e7`）。起因：立项前没查生态，mydsh.dev 上同赛道已有 dsh-mobile（配对 + 设备管理 + 推送）、dsh-pocket、ds-harness-remote 等千星级项目。读了 7 个「可撤销设备」插件的源码后确认：可撤销 = 自建鉴权层 + 独立端口 + 回环代理，等于重写一个网关类插件；本插件的信任边界在网络层，丢设备去 Tailscale 后台移除更彻底。README/README.zh 全局重写（12 个 H2，新增「为什么是极简」），FEATURES/TODO 同步，AGENTS.md 加「动手前先查同类」规则。顺带决定不签名 git tag（发布走 OIDC，tag 不在信任链上）。
