@@ -2,6 +2,12 @@
 
 带日期的事件日志：发布、故障、外部事件、关键决策。只追加，不改写。
 
+## 2026-12-05
+
+- **决策 · Dependabot 不升 `@types/node` 的 major**。`engines.node` 是 `>=22`，26.x 的类型会让 tsc 放过 Node 22 没有的 API（2026-12-04 已把 `@types/node` 从 26 降到 `^22`）。今天 Dependabot 开了 PR #1（22.20.7 → 26.6.11，CI 全绿），关闭并删分支；`dependabot.yml` 加 `ignore: @types/node / version-update:semver-major`，22.x 内的 patch 和 minor 照常。
+- **发现 · FEATURES.md 与现状脱节**（查 todo 时发现）：一行重复的「AGENTS.md 规范 | 计划」；5 行实现列写 `lib/index.mjs`（TS 迁移后产物是 `lib/index.js`，该文件不存在）；滑动续期和「剩余天数 + 立即续期」两行的验证列写「e2e」，但 `test/e2e.mjs` 没有任何 renew 步骤，真实 harness 是 `renew.mjs`。另外「立即续期」按钮从未被任何 harness 点击过（`renew.mjs` 只走路由和静默路径，两者共用 `renewNow()`）。实现列改为指向 `src/index.ts` 而不是构建产物，免得下次构建改名再烂。
+- **更正 · 生产 profile 没有 `hmr.root`**。AGENTS.md:15 原写「本机 profile patch 已开 `root: [lib]`」，与 :14「生产 profile 不要开」矛盾；`~/.dsh/profiles/web/cordis.patch.yml` 里没有 hmr 配置。:15 改为按现状写：宿主侧改动要重启 `dsh web`，临时开 `root` 验证完移除。
+
 ## 2026-12-04
 
 - **决策 · 不签名 git tag**。Scorecard Signed-Releases 防的是「有人以维护者身份 push tag 冒充发布」，但本仓库发布链是 OIDC Trusted Publishing + provenance，tag 不在信任链上，签它只是分数。重开条件：出现第二个能 push tag 的人，或发布改回本地 `npm publish`。
