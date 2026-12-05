@@ -4,6 +4,7 @@
 
 ## 2026-12-05
 
+- **跟踪文档纠错 + Dependabot 收口**（`4311e30`）：关掉 Dependabot PR #1（`@types/node` 22 → 26 与 `engines.node >=22` 的钉版本决定冲突，CI 全绿也不该合），`dependabot.yml` 加 major ignore。FEATURES.md 删掉重复的「AGENTS.md 规范 | 计划」行，5 处 `lib/index.mjs` 改指 `src/index.ts`，续期两行的验证列从 e2e 改为 `renew.mjs`。AGENTS.md:15 按实测改写（生产 profile 无 `hmr.root`）。决策与发现记入 EVENTS。
 - **验证 skill 维护**（`e2c534f`）：`/maintain-verification-skill` 全流程——每个 feature 文件一个只读 source reader，再对运行中的宿主实跑 `test:e2e`（A1–A7、B1–B2）和 `renew.mjs`（R0–R2、S1–S2），全绿。修 14 处文档 drift：doctor 脚本在仓库根不在 skill 目录、QR 编码的是 `installUrl`、`renewAfterElapsedDays` 的 Config 校验范围、`src/` 行号、安装页选择器写法、pwa 页在生产 profile 无 `hmr.root` 下的热重载现状。修 `renew.mjs` 3 处 harness 缺口：`expiresAt` 改严格 `>`；老化天数改为 `renewAfterElapsedDays + 1`（原来写死 3 天，配置大于 3 必失败）；S1 页面侧把 `issuedAt` 置为 now 并断言 0 次调用。产品代码未动。
 - **awesome-dsh-plugin 收录**（PR #21176）：只加 `data/plugins/ttxs69__dsh-trust-device.yml`；描述按代码改准（QR 编码的是带 token 的安装链接，不是裸授权 URL）。
 

@@ -41,7 +41,8 @@
 - [x] 推送 main（2026-12-04 15:2x，c2ac2d7..b1e681e）
 - [x] 开发循环最终形态：`npm run dev` + `dev.patch.yml`；个人 skill `dsh-plugin-dev` 记录通用流程
 - [x] 2026-12-05 跑了 `/maintain-verification-skill`（`src/` 在上次核对后又改过，触发条件已满足）：4/4 覆盖，实跑 e2e A1–A7/B1–B2 与 renew.mjs R0–R2/S1–S2 全过；改 14 处文档 drift + renew.mjs 3 处 harness 缺口。产品代码未动
-- [ ] AGENTS.md:15 与 :14 自相矛盾：:14 说生产 profile 不要开 `hmr.root`，:15 却写「本机 profile patch 已开 `root: [lib]`」。实测 `~/.dsh/profiles/web/cordis.patch.yml` 里没有 hmr 配置，:15 是旧事实。下次改 AGENTS.md 时删掉 :15 的「已开」表述
+- [x] AGENTS.md:15 已按现状改写（`4311e30`）：生产 profile 没有 `hmr.root`，宿主侧改动要重启 `dsh web`；临时开 `root` 验证完移除
+- [ ] 「立即续期」按钮没有被任何 harness 点击过（`renew.mjs` 只走路由和静默路径，三者共用 `renewNow()`）：在 `renew.mjs` 加一步点「更多 → 立即续期」并断言 `session.expiresAt` 前移
 
 ## 不做
 
