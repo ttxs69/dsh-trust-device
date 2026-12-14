@@ -20,7 +20,7 @@
 ## 待办（2026-12-14，DSH 0.3.0 兼容）
 
 - [x] 公共路由 `auth: 'anonymous'`、`entry-url` 取签名链接、`engines.dsh` 放宽（`59085d3`）
-- [ ] 重启生产 `dsh web` 让宿主侧改动生效（生产 profile 无 `hmr.root`；重启会断当前网页会话，由用户自己挑时机）
+- [x] ~~重启生产 `dsh web`~~ 不需要：0.3.0 在 profile 重组时自行替换已加载文件变了的插件（`trust-device.log` 13:55:56–13:57:23 四次 `apply`），实测 `/__trust/pwa`、manifest 经 tailnet 均 200，status 返回带 token 的 `installUrl`，全程没重启。旧结论见 EVENTS 的更正条
 - [x] 发 0.5.1：`npm version 0.5.1` → commit + `v0.5.1` tag 已 push，release run 49222713107 经 OIDC 发布成功，provenance logIndex 4390277127，registry `latest=0.5.1`（"being processed" 约 30 秒）
 - [x] 发版后把生产 profile 从 `link:` 换成 npm 版本：`dsh plugin --profile web add @ttxs69/dsh-trust-device@0.5.1` 已执行，profile 依赖变为精确 `"0.5.1"`，`node_modules/@ttxs69/dsh-trust-device` 由符号链接变成真实目录，`lib/index.js` 与受检产物 sha256 一致（`b8cc5b0a…`），bundle 列表保留该包
 - [ ] 重启后对真实宿主补跑一次 `npm run test:e2e`，确认 0.3.0 下 A1–A7、B1–B2 仍绿（开发宿主已手测，e2e 未跑），并用手机确认 `/__trust/pwa` 不再是 401

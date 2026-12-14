@@ -12,13 +12,13 @@
 
 - `src/index.ts` 宿主半边；`src/client.ts` 浏览器半边；`src/pwa-page.ts` 公开安装页。**只改 `src/`**。`lib/` 是 tsdown 的构建产物，随源码一起提交，`npm run check` 会拒绝不一致的产物。
 - 宿主侧改动的验证方式：`npm run dev`（独立 `dev` profile，3099 端口，直接跑 `src/index.ts`，编辑即重载，不碰生产 profile）。生产 profile 的 `cordis.patch.yml` **不要**开 `hmr.root`：那会让每次 `npm run check` 的 build 都热替换生产宿主里的插件。
-- 背景（宿主半边热重载）：`@deepseek-ai/dsh-hmr` 默认启用但 `root: []`。生产 profile 不开 `hmr.root`（2026-12-05 核对 `~/.dsh/profiles/web/cordis.patch.yml`，里面没有 hmr 配置），所以宿主侧改动要重启 `dsh web` 才生效。开 `root: [<repo>/lib]` 时 `npm run build` 会原地替换宿主模块并重新 `apply`（2026-12-04 在重启后的干净宿主上验证：fetch 路由与公开精确路由都重新注册，无 duplicate），验证完从生产 profile 移除。不要用 `dsh plugin remove`+`add` 来重载——它只改依赖，不触发重组合。曾在运行了一天的旧进程里看到 duplicate exact route，那是旧实例遗留的泄漏，不是 `_reload` 顺序问题。改 `src/client.ts` 刷新页面即可（`dsh-client-hmr` 监视 `lib/client.js` 原地替换；开发时跑 `npx tsdown --watch`）。
+- 背景（宿主半边热重载，2026-12-14 按 0.3.0 实测改写）：`root` 只管**源码**监视，默认 `[]`。0.3.0 的 hmr 另有一条路径：profile 重组时替换「已加载文件在磁盘上变了」的插件，覆盖 profile `node_modules` 里的安装包和链接包的目标（`@deepseek-ai/dsh-hmr/README.md` 的 Use this package 一节写明）。2026-12-14 实测：`dsh plugin --profile web add @ttxs69/dsh-trust-device@0.5.1` 把 `link:` 换成 npm 包后，宿主在 `~/.dsh/logs/trust-device.log` 里自行 `apply start`→`apply done` 四次（13:55:56–13:57:23），`/__trust/pwa` 从 401 变 200、`/api/__trust/status` 返回带 token 的 `installUrl`，**全程没有重启**。所以「宿主侧改动必须重启 `dsh web`」只在 0.2.x 成立（当年重启后才有变化，也没测过重组路径）。0.3.0 下的判定方法是看行为与日志：`~/.dsh/logs/trust-device.log` 有没有新的 `apply`、路由状态码有没有变，而不是看配置里有没有 `hmr`。仍不要开 `hmr.root`：`root` 指向仓库时，每次 `npm run check` 的 build 都会热替换生产插件。生产进程加载 `link:` 路径时同理，仓库任何一次 build 都会进生产宿主——这就是 2026-12-14 换 npm 安装的原因。不要在运行中的宿主上做 remove+add 当重载（会有卸载窗口，且没必要）。曾在运行了一天的旧进程里看到 duplicate exact route，那是旧实例遗留的泄漏，不是 `_reload` 顺序问题。改 `src/client.ts` 刷新页面即可（`dsh-client-hmr` 监视 `lib/client.js` 原地替换；开发时跑 `npx tsdown --watch`）。
 - `src/client.ts` 不要再包 `window.__ModuleLoader__.load(...)`——信封由 `tsdown.config.ts` 的 banner/footer 提供，手写一层会让正文被 tree-shake 掉。文件用普通 ESM import/export，`react` 由宿主提供，其余依赖会被内联。
 - 宿主 API 只在 `src/index.ts` / `src/client.ts` 里用结构化类型声明，不新增对 `@deepseek-ai/*` 包的运行时依赖。
 
 ## 安全红线
 
-- 插件**不保存、不生成** token：授权链接只来自 `ctx.connection.authenticatedUrl()`。
+- 插件**不保存、不生成** token：授权链接只来自宿主给的签名链接——0.2.x 的 `ctx.connection.authenticatedUrl()`，0.3.0 起改成 `ctx.emit(ctx.webServer, 'webserver/entry-url', base, entries)` 收集到的 `entry.url`（见 `signedEntry()`）。两条都不许自己拼 token、不许落盘。
 - 所有路由注册必须经 `ctx.effect`，否则 remove 后路由泄漏，下一次安装报 duplicate route 且鉴权路由 404。
 - `/__trust/pwa` 和 manifest 是公开路由：HTML 里不得嵌入 token；manifest 只回显请求方已持有的、匹配 `TOKEN_RE` 的 token。
 - 二维码等于登录凭证：任何进入 git 的截图/fixture 只能含示例地址。生成截图前用 jsQR 解码核对。
