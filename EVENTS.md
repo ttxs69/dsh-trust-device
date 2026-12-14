@@ -2,6 +2,14 @@
 
 带日期的事件日志：发布、故障、外部事件、关键决策。只追加，不改写。
 
+## 2026-12-14
+
+- **故障 · DSH 0.3.0 升级后手机登录链路全断**。现象：手机（iPhone，Tailscale）打开 `https://saraceds-macbook-pro.tail3aa741.ts.net/` 显示 DSH「Connect to this Host」，扫码进入的安装页 `/__trust/pwa` 与 manifest 都返回 401 `unauthorized`（12 字节 body，由宿主 connection 拦截，不是本插件写的）。面板里 `/api/__trust/status` 改返回 400 空 body。
+- **根因一 · 未声明 auth 的路由默认 `required`**。`dsh-host-webserver@0.3.0-rc.1` 新增逐路由鉴权：`authPolicy(auth, request) { return typeof auth === "function" ? auth(request) : auth ?? "required" }`（`lib/index.js:653-655`，authorize 在 `:656-677`）。0.2.2-rc.5 的同一文件里 grep 不到 `auth`（`register(route)` 原样存表，不校验字段），因此旧版公共精确路由不经鉴权，`regPublic` 一直没写 `auth`。修复：`ExactRoute` 加 `auth?: 'anonymous' | 'required' | 'deny'`，两条公开路由（`/__trust/pwa`、`/__trust/manifest.webmanifest`）写 `auth: 'anonymous'`；0.2.x 忽略该字段（实测 0.2.2 的 `register` 不做 schema 校验），上下游都能跑。
+- **根因二 · `connection.authenticatedUrl` 在 0.3.0 被移除**（整个 `dsh-client-connection` 里 grep 无命中；0.2.2 的 `lib/index.js:812` 有）。`authenticated()` 调它抛 TypeError，被 webserver 的 listener catch 接走并 `res.writeHead(400)`（`lib/index.js:519-527`），这就是 status/renew 的 400——diag 先记录、后写 400，看起来像路由有自己的 bug。
+- **决策 · 改走 `webserver/entry-url` 事件而不是复制 token 推导逻辑**。0.3.0 的替代通道是 `ctx.emit(ctx.webServer, 'webserver/entry-url', base, entries)`（`docs/subsystems/web-server.md:61`；Token 插件 `lib/index.js:1250` 监听并 push `auth.authenticatedUrl(base)`，remote-connection 的 `tokenLoginUrl` 也是这么取的）。新增 `signedEntry()` 从 entries 里挑第一个 `tokenFrom()` 非 null 的 url；找不到就 `advertised()` 兜底。守住了「插件不存不造 token」。开发宿主实测 status 返回带 token 的 `installUrl`/`url`，renew 302 到带 token URL，`/__trust/pwa` 与 manifest 无 cookie 均 200。
+- **更正 · `engines.dsh` 的 <0.3.0 是错的**。0.3.0-rc.1 属 prerelease 才没被 skip，稳定版 0.3.0 一旦发布，插件会被 `dsh plugin add`/加载直接拒绝。改为 `>=0.2.0 <0.4.0`（两条路径都有测试守着：0.3 走 entry-url，0.2 走 legacy）。
+
 ## 2026-12-05
 
 - **决策 · Dependabot 不升 `@types/node` 的 major**。`engines.node` 是 `>=22`，26.x 的类型会让 tsc 放过 Node 22 没有的 API（2026-12-04 已把 `@types/node` 从 26 降到 `^22`）。今天 Dependabot 开了 PR #1（22.20.7 → 26.6.11，CI 全绿），关闭并删分支；`dependabot.yml` 加 `ignore: @types/node / version-update:semver-major`，22.x 内的 patch 和 minor 照常。

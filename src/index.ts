@@ -69,6 +69,9 @@ export interface FetchRoute {
 export interface ExactRoute {
   kind: 'exact'
   path: string
+  /** DSH 0.3.0 admits an undeclared route as "required"; the install page and
+   * manifest must stay reachable without a cookie. */
+  auth?: 'anonymous' | 'required' | 'deny'
   handler: (
     req: { url?: string },
     res: { writeHead: (status: number, headers: Record<string, string>) => void; end: (body: string) => void },
@@ -89,11 +92,16 @@ export const Config: z<PluginConfig> = z.object({
 })
 export interface HostContext {
   connection: {
-    authenticatedUrl: (root: string) => string
+    /** DSH <=0.2.x exposed the signed URL here; 0.3.0 removed it and moved the
+     * contribution to the webserver/entry-url event (see authenticated()). */
+    authenticatedUrl?: (root: string) => string
     fetch: { register: (route: FetchRoute) => unknown }
   }
   webServer?: { getOrigin?: () => string; register: (route: ExactRoute) => unknown }
   webApp: { getAdvertisedUrl: () => string }
+  /** Cordis emit with a dispatch subject: webserver/* events are addressed to
+   * the WebServer instance, so collectors must pass it. */
+  emit: (subject: unknown, event: string, ...args: unknown[]) => void
   effect: <T>(setup: () => T, label?: string) => T
 }
 
@@ -161,7 +169,32 @@ export function apply(ctx: HostContext, config: PluginConfig = {}) {
       return ctx.webServer?.getOrigin?.() ?? ''
     }
   }
-  const authenticated = () => ctx.connection.authenticatedUrl(advertised())
+  // The token is owned by the auth provider, never by this plugin: ask the
+  // webserver/entry-url collectors and take the entry that carries a token.
+  const signedEntry = () => {
+    const entries: { url?: unknown }[] = []
+    try {
+      const base = advertised()
+      new URL(base)
+      if (ctx.webServer !== undefined) ctx.emit(ctx.webServer, 'webserver/entry-url', base, entries)
+    } catch {
+      return null
+    }
+    for (const entry of entries) {
+      if (typeof entry.url !== 'string') continue
+      try {
+        if (tokenFrom(new URL(entry.url)) !== null) return entry.url
+      } catch {
+        /* a collector may contribute a relative or malformed URL */
+      }
+    }
+    return null
+  }
+  const authenticated = () => {
+    const legacy = ctx.connection.authenticatedUrl
+    if (typeof legacy === 'function') return legacy(advertised())
+    return signedEntry() ?? advertised()
+  }
   const tokenOf = () => tokenFrom(new URL(authenticated()))
   const absolute = (pathAndQuery: string) => new URL(pathAndQuery, advertised()).href
   const noStore = { 'cache-control': 'no-store' }
@@ -228,6 +261,7 @@ export function apply(ctx: HostContext, config: PluginConfig = {}) {
     {
       kind: 'exact',
       path: PWA_PATH,
+      auth: 'anonymous',
       handler: (_req, res) => {
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...noStore })
         res.end(PWA_HTML)
@@ -239,6 +273,7 @@ export function apply(ctx: HostContext, config: PluginConfig = {}) {
     {
       kind: 'exact',
       path: MANIFEST_PATH,
+      auth: 'anonymous',
       handler: (req, res) => {
         const token = tokenFrom(new URL(req.url ?? '/', 'http://dsh.internal'))
         res.writeHead(200, { 'content-type': 'application/manifest+json; charset=utf-8', ...noStore })
