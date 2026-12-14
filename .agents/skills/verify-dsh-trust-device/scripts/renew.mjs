@@ -38,7 +38,7 @@ try {
   const res = await ctx.request.get(HOST + '/api/__trust/renew', { maxRedirects: 0 })
   const headers = await res.headersArray()
   const setCookie = headers.filter(h => h.name.toLowerCase() === 'set-cookie').map(h => h.value)
-  const location = res.headers()['location'] ?? ''
+  const location = res.headers().location ?? ''
   say(
     'R1 renew: status=' +
       res.status() +
