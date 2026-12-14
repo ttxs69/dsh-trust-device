@@ -9,7 +9,10 @@ import { createRequire } from 'node:module'
 const require = createRequire(process.env.DSH_PLAYWRIGHT ?? '/Users/sarace/jobsync/package.json')
 const { chromium, devices } = require('playwright')
 
-const HOST = 'https://saraceds-macbook-pro.tail3aa741.ts.net'
+// Defaults to the tailscale entry the phone uses; point it at any running host
+// (for example a scratch profile on another port) to check a new DSH version.
+const HOST = process.env.DSH_E2E_HOST ?? 'https://saraceds-macbook-pro.tail3aa741.ts.net'
+const HOST_DOMAIN = new URL(HOST).hostname
 // Current launch token lives only in the user's terminal; reuse the valid browser cookie
 // from earlier exchanges to read the install URL (same authority).
 const cookieLine = (await import('node:fs'))
@@ -58,8 +61,40 @@ say(
     (await pageA.isVisible('button[title="远程访问"], button[title="Remote access"]')) +
     ' — lives inside the collapsed sidebar drawer)',
 )
+// A profile that has never been opened stacks onboarding modals ("Preview Notice",
+// then "Get started") whose masks swallow every later click. They show up a few
+// seconds after the GUI loads, so wait for the first one instead of clicking blind;
+// a profile in use has dismissed them long ago and this returns 'none'.
+const dismissGates = async () => {
+  const seen = []
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const visible = await pageA
+      .locator('[role=dialog]')
+      .first()
+      .waitFor({ state: 'visible', timeout: attempt === 0 ? 5000 : 2500 })
+      .then(() => true)
+      .catch(() => false)
+    if (!visible) break
+    const dialogs = pageA.locator('[role=dialog]')
+    const notice = dialogs.filter({ hasText: /Preview Notice|预览通知/ })
+    if ((await notice.count()) > 0) {
+      await notice.getByRole('button').first().click()
+      seen.push('notice')
+    } else {
+      const close = dialogs.last().locator('button[aria-label="Close"]')
+      if ((await close.count()) === 0) break
+      await close.first().click()
+      seen.push('close')
+    }
+    await dialogs
+      .first()
+      .waitFor({ state: 'hidden', timeout: 5000 })
+      .catch(() => {})
+  }
+  return seen.join(',') || 'none'
+}
 await pageA.setViewportSize({ width: 1024, height: 800 })
-await pageA.waitForTimeout(500)
+say('A4b onboarding modals dismissed: ' + (await dismissGates()))
 await pageA.click('button[title="远程访问"], button[title="Remote access"]')
 await pageA.waitForSelector('[role=dialog] canvas', { timeout: 15000 })
 const dialogText = (await pageA.textContent('[role=dialog]')).replace(/\s+/g, ' ')
@@ -103,9 +138,7 @@ await pageA.screenshot({ path: '/tmp/pw-A-panel.png' })
 
 // --- Context B: stale bundle self-heal (simulate by loading a page, then check what the host advertises) ---
 const ctxB = await browser.newContext({ ...iphone })
-await ctxB.addCookies([
-  { name, value, domain: 'saraceds-macbook-pro.tail3aa741.ts.net', path: '/', httpOnly: true, sameSite: 'Strict' },
-])
+await ctxB.addCookies([{ name, value, domain: HOST_DOMAIN, path: '/', httpOnly: true, sameSite: 'Strict' }])
 const pageB = await ctxB.newPage()
 const builds = []
 pageB.on('request', req => {
