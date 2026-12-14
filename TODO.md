@@ -17,6 +17,13 @@
 - [x] 仓库加 `dsh-plugin` topic；GitHub Release v0.3.1
 - [x] 已提 PR awesome-dsh-plugin#21176（2026-12-05，仓库 2026-12-03T19:52:54Z 创建，已满 1 天）：只加 `data/plugins/ttxs69__dsh-trust-device.yml`（category `remote`），不手改 README。描述按代码改准一处：原写 "QR code of the authenticated URL"，实际编码 `status.installUrl`（`/__trust/pwa?token=…`），改为 "a QR code that signs a phone in"。被 `held: author` 后：推修复到同一分支，再留一条评论说明改了什么
 
+## 待办（2026-12-14，DSH 0.3.0 兼容）
+
+- [x] 公共路由 `auth: 'anonymous'`、`entry-url` 取签名链接、`engines.dsh` 放宽（`59085d3`）
+- [ ] 重启生产 `dsh web` 让宿主侧改动生效（生产 profile 是 `link:` 安装，无 `hmr.root`）；重启会断当前网页会话，由用户自己挑时机
+- [ ] 发 0.5.1：`npm version 0.5.1` → push commit 与 `v0.5.1` tag，走 OIDC 发布（仓库 0.5.0 与 npm 上的 `engines.dsh <0.3.0` 会让 0.3.0 用户装不上）
+- [ ] 对真实宿主补跑一次 `npm run test:e2e`，确认 0.3.0 下 A1–A7、B1–B2 仍绿（开发宿主已手测，e2e 未跑）
+
 ## 工程化（2026-12-04 记录，按此顺序做）
 
 - [x] 1. 工程配置：Biome（lint+format，对齐仓库既有风格：单引号/无分号/2 空格），`npm run check` = lint + test + check:readme，CI 复用；typecheck 在第 2 步加入 check。

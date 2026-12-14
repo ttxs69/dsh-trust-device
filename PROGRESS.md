@@ -2,6 +2,10 @@
 
 已完成的工作，按时间倒序。每条带 commit，细节看 commit 本身；待办看 [TODO.md](TODO.md)，功能清单看 [FEATURES.md](FEATURES.md)，带日期的事件看 [EVENTS.md](EVENTS.md)。
 
+## 2026-12-14
+
+- **修复 DSH 0.3.0 升级后公共路由 401 + status/renew 400**（`59085d3`）：0.3.0 新增逐路由鉴权且默认 `required`，`/__trust/pwa` 与 manifest 未声明 `auth` 被 connection 拦成 401；`connection.authenticatedUrl` 同时被移除，`authenticated()` 抛 TypeError 被 webserver 写成 400。两条公开路由加 `auth: 'anonymous'`，`signedEntry()` 改走 `webserver/entry-url` 事件（≤0.2.x 保留 legacy 调用，无 provider 回退 advertised），`engines.dsh` 放宽到 `>=0.2.0 <0.4.0`。`npm run check` 全绿；开发宿主 3099 实测 pwa/manifest 无 cookie 均 200、status 返回带 token 的 `installUrl`、renew 302 到带 token URL。生产宿主需重启 `dsh web` 才生效。
+
 ## 2026-12-05
 
 - **renew.mjs 补 R3：点击「立即续期」**（`98e6b41`）：harness 之前只覆盖续期路由和静默触发（都走 `renewNow()`），从没点过「更多 → 立即续期」按钮。R3 读 `expiresAt` → 点按钮 → 等面板自己的 status refetch → 断言 `expiresAt` 严格前移、按钮退出「续期中…」。实跑：2027-03-05T07:08:45.851Z → 2027-03-05T07:08:49.913Z，R0–R3、S1–S2 全绿。
