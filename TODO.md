@@ -22,6 +22,7 @@
 - [x] 公共路由 `auth: 'anonymous'`、`entry-url` 取签名链接、`engines.dsh` 放宽（`59085d3`）
 - [ ] 重启生产 `dsh web` 让宿主侧改动生效（生产 profile 是 `link:` 安装，无 `hmr.root`）；重启会断当前网页会话，由用户自己挑时机
 - [ ] 发 0.5.1：`npm version 0.5.1` → push commit 与 `v0.5.1` tag，走 OIDC 发布（仓库 0.5.0 与 npm 上的 `engines.dsh <0.3.0` 会让 0.3.0 用户装不上）
+- [ ] 发版后把生产 profile 从 `link:` 换成 npm 版本（`dsh plugin --profile web add @ttxs69/dsh-trust-device@0.5.1`），重启生效
 - [ ] 对真实宿主补跑一次 `npm run test:e2e`，确认 0.3.0 下 A1–A7、B1–B2 仍绿（开发宿主已手测，e2e 未跑）
 
 ## 工程化（2026-12-04 记录，按此顺序做）
