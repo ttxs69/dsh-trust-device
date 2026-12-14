@@ -28,9 +28,10 @@
 
 ```sh
 npm run check        # Biome lint/format → tsc --noEmit → build → unit tests → README 配对 → lib 产物一致
-npm run test:e2e     # 针对真实 dsh web；需要 DSH_COOKIE_JAR 和 Chrome
+npm run test:e2e     # 针对真实 dsh web；需要 DSH_COOKIE_JAR 和 Chrome；DSH_E2E_HOST 可换成别的宿主
 ```
 
+- `DSH_E2E_HOST`（默认 tailnet 入口）让同一套断言也能跑在隔离宿主上，例如给新 DSH 版本开一个 `DSH_HOME=/tmp/xxx` 的临时 profile：`dsh plugin --profile web add …` + `DSH_E2E_HOST=http://127.0.0.1:3131 DSH_COOKIE_JAR=/tmp/jar-xxx.txt npm run test:e2e`。cookie 必须在同一 origin 上换。脚本会先按 `[role=dialog]` 关掉全新 profile 的 Preview Notice / Get started 两个引导模态，否则它们的 mask 会吞掉所有点击。
 - `git commit` 会经 `.githooks/pre-commit` 自动跑 `npm run check`（`npm install` 的 `prepare` 脚本设置 `core.hooksPath`；clone 后先跑一次 `npm install`）。失败就修、重新 `git add`、再提交；不要用 `--no-verify` 绕过，CI 跑的是同一条命令。
 - 改了行为就改测试：`test/apply.test.ts`（宿主，假 ctx）、`test/qr.test.ts`（编码器）、`test/e2e.mjs`（真实宿主）。修 bug 先补能复现的测试。
 - 改二维码相关逻辑时保留“v1–v10 满容量可被 jsQR 解码”和“多字节 UTF-8”两条测试，它们防的是 `qrcode-generator` 默认 Latin-1 编码这类回归。

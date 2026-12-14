@@ -23,6 +23,7 @@
 - [x] ~~重启生产 `dsh web`~~ 不需要：0.3.0 在 profile 重组时自行替换已加载文件变了的插件（`trust-device.log` 13:55:56–13:57:23 四次 `apply`），实测 `/__trust/pwa`、manifest 经 tailnet 均 200，status 返回带 token 的 `installUrl`，全程没重启。旧结论见 EVENTS 的更正条
 - [x] 发 0.5.1：`npm version 0.5.1` → commit + `v0.5.1` tag 已 push，release run 49222713107 经 OIDC 发布成功，provenance logIndex 4390277127，registry `latest=0.5.1`（"being processed" 约 30 秒）
 - [x] 发版后把生产 profile 从 `link:` 换成 npm 版本：`dsh plugin --profile web add @ttxs69/dsh-trust-device@0.5.1` 已执行，profile 依赖变为精确 `"0.5.1"`，`node_modules/@ttxs69/dsh-trust-device` 由符号链接变成真实目录，`lib/index.js` 与受检产物 sha256 一致（`b8cc5b0a…`），bundle 列表保留该包
+- [x] 在真实 0.3.0-rc.2 宿主上闭环（原先只有读源码的推断）：`/tmp/dsh-rc2` 装 `@deepseek-ai/dsh@0.3.0-rc.2`，`DSH_HOME` 独立，插件装的是注册表上的 0.5.1，`dsh web --port 3131`。pwa/manifest 无 cookie 200，`/`、status 无 cookie 401，`/?token=` 303，status 返回带 token 的 installUrl 与 `version=0.5.1`（rc.2 没有 `authenticatedUrl`，只能走 entry-url），e2e A1–A7/B1–B2 全绿，全新 `DSH_HOME` 上再跑一遍也绿（`213ec05` 让 harness 支持 `DSH_E2E_HOST` 并先关引导模态）
 - [x] 对真实宿主跑 `npm run test:e2e`：A1–A7、B1–B2 全绿（host version=0.5.1、clientBuild=2026-12-04.7、面板版本标记 v0.5.1）。`/__trust/pwa` 经 tailnet 200，不再是 401
 
 ## 工程化（2026-12-04 记录，按此顺序做）
