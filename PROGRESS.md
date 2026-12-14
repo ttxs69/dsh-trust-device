@@ -4,6 +4,7 @@
 
 ## 2026-12-14
 
+- **发布 0.5.1 并把生产 profile 从 `link:` 换成 npm 安装**（`84bbfa9`，tag `v0.5.1`）：仓库侧 `engines.dsh` 已放宽到 `>=0.2.0 <0.4.0`，但 npm 上的 0.5.0 仍写 `<0.3.0`，0.3.0 用户会被 `dsh plugin add` 拒绝，因此必须发版。CI（release run 49222713107）跑完 check 后经 OIDC 发布，provenance logIndex 4390277127；registry 先报 "being processed"，约 30 秒后 `latest=0.5.1`。随后 `dsh plugin --profile web add @ttxs69/dsh-trust-device@0.5.1`：profile 依赖写成精确 `"0.5.1"`，`node_modules/@ttxs69/dsh-trust-device` 从符号链接变成真实目录，下载的 `lib/index.js` 与本地受检产物 sha256 同为 `b8cc5b0a5bda70645fe63bd942c919083e742c71a75e01ad4a18bb6818bab9e7`，bundle 列表保持该包。宿主侧改动要重启 `dsh web` 才生效（重启由用户执行）。
 - **修复 DSH 0.3.0 升级后公共路由 401 + status/renew 400**（`59085d3`）：0.3.0 新增逐路由鉴权且默认 `required`，`/__trust/pwa` 与 manifest 未声明 `auth` 被 connection 拦成 401；`connection.authenticatedUrl` 同时被移除，`authenticated()` 抛 TypeError 被 webserver 写成 400。两条公开路由加 `auth: 'anonymous'`，`signedEntry()` 改走 `webserver/entry-url` 事件（≤0.2.x 保留 legacy 调用，无 provider 回退 advertised），`engines.dsh` 放宽到 `>=0.2.0 <0.4.0`。`npm run check` 全绿；开发宿主 3099 实测 pwa/manifest 无 cookie 均 200、status 返回带 token 的 `installUrl`、renew 302 到带 token URL。生产宿主需重启 `dsh web` 才生效。
 
 ## 2026-12-05
