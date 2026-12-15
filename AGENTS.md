@@ -39,7 +39,7 @@ npm run test:e2e     # 针对真实 dsh web；需要 DSH_COOKIE_JAR 和 Chrome�
 ## 文档配对（改一侧必须改另一侧）
 
 - `README.md`（英文）与 `README.zh.md`（中文）结构一一对应：代码块逐字相同（`#` 注释可译），H2 数量相同，H1 下都有语言切换行。`npm run check:readme` 会拦。英文版里的 UI 文案用英文界面标签、中文放括号。
-- 英文 README 里的界面按钮名以 `src/client.ts` 的 `STRINGS` 为准，不要凭记忆写。
+- 英文 README 里的界面按钮名以 `src/client.ts` 的 `EN` / `ZH` 字典为准，不要凭记忆写。
 - 四份跟踪文档分工：[TODO.md](TODO.md) 待办（按序、带前置结论）；[PROGRESS.md](PROGRESS.md) 已完成（倒序、带 commit）；[FEATURES.md](FEATURES.md) 功能清单（状态 / 实现 / 验证）；[EVENTS.md](EVENTS.md) 带日期的事件与决策（只追加）。每个有实质改动的提交至少更新其中一份：加功能改 FEATURES，做决策或踩坑写 EVENTS，完成待办同时改 TODO 和 PROGRESS。
 
 ## 提交与发版
@@ -56,7 +56,7 @@ npm run test:e2e     # 针对真实 dsh web；需要 DSH_COOKIE_JAR 和 Chrome�
 | 提交前质量门退出 0（lint/format/typecheck/build/test/README/产物）                                                           | `.githooks/pre-commit` → `npm run check`；CI 同一条命令 |
 | `lib/` 与 `src/` 一致                                                                                                        | `npm run verify:artifacts`（在 check 内）               |
 | `package.json` 指向的路径都存在                                                                                              | `npm run check:pack`                                    |
-| README 中英配对：代码块、H2、切换行、按钮标签与 `STRINGS` 一致                                                               | `npm run check:readme`                                  |
+| README 中英配对：代码块、H2、切换行、按钮标签与 `EN` / `ZH` 一致                                                             | `npm run check:readme`                                  |
 | 客户端 bundle 只有一个模块加载器信封、只有 react 外置、正文未被 tree-shake                                                   | `test/bundle.test.ts`                                   |
 | QR UTF-8 编码、v1–v10 可解码                                                                                                 | `test/qr.test.ts`                                       |
 | 路由经 `ctx.effect` 注册、manifest 只回显合法 token、PWA 页不含 token                                                        | `test/apply.test.ts`、`test/e2e.mjs`                    |

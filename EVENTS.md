@@ -2,6 +2,12 @@
 
 带日期的事件日志：发布、故障、外部事件、关键决策。只追加，不改写。
 
+## 2026-12-16
+
+- **审查 · 按已安装 DSH 0.3.0-rc.2 的插件契约修正**。对照本机包 README 与源码逐项审查后发现：面板自维护 `STRINGS` 并靠 `querySelector` 读取宿主主题不是 DSH UI 契约，正确入口是 `ctx.locale` 字典与 `--dsw-alias-*` 语义 token；包没有导出 locale 元数据或 icon；`dsh.client.inject` 列了当前 DSH 没有的 `@deepseek-ai/dsh-client-runtime`，却漏了实际提供渲染与 locale 服务的 `@deepseek-ai/dsh-client-ui-renderer`、`@deepseek-ai/dsh-client-locale`；宿主侧对 `webServer` 可空并吞掉路由注册异常，会掩盖 duplicate route 之类的泄漏故障。
+- **修复 · 遵循安装版提供的入口而不是加依赖**。`src/client.ts` 的 `EN`/`ZH` 字典经 `ctx.effect` 调 `ctx.locale.register('trust-device', …)`，`ctx.locale.bind()` 的稳定 `t` 传给 slot；主题改用 `--dsw-alias-*` token。新增 `locale/en.json`、`locale/zh.json` 与原创 36×36 `icon.svg`，并由 `package.json` 的 exports/files 暴露；`dsh.client.inject` 只列实际使用的 renderer、locale、layout、sidebar。`webServer` 改为必需，路由注册异常不再捕获；`check-readme` 改从 `EN`/`ZH` 读取 README 按钮标签。`test/plugin.test.ts` 守住元数据、图标、inject 与打包文件，`test/apply.test.ts` 守住注册失败，`test/bundle.test.ts` 守住 locale 与主题入口。
+- **验证 · 只动隔离宿主**。在 `DSH_HOME=/tmp/dsh-trust-correctness-20261216` 安装工作区并起 0.3.0-rc.2（127.0.0.1:3132）：pwa 匿名 200、status 匿名 401、带 cookie 状态含 version/clientBuild；日志有完整 apply；`DSH_E2E_HOST=http://127.0.0.1:3132` 的 e2e A1–A7/B1–B2 全绿；`locale: 'zh-CN'` 上下文渲染中文面板且 `{n}` 插值正常；DSH `readPluginMeta` 返回中英文标题/说明与 icon data URL。生产 profile、生产宿主与 npm 发布都未触碰。
+
 ## 2026-12-14
 
 - **故障 · DSH 0.3.0 升级后手机登录链路全断**。现象：手机（iPhone，Tailscale）打开 `https://saraceds-macbook-pro.tail3aa741.ts.net/` 显示 DSH「Connect to this Host」，扫码进入的安装页 `/__trust/pwa` 与 manifest 都返回 401 `unauthorized`（12 字节 body，由宿主 connection 拦截，不是本插件写的）。面板里 `/api/__trust/status` 改返回 400 空 body。

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Remote access",
+    "description": "Adds a Remote access panel that shares a QR sign-in link with trusted devices and renews their session with use."
+  }
+}

@@ -11,6 +11,45 @@
 import qrcode from 'qrcode-generator'
 import * as React from 'react'
 
+type Translate = (key: string, vars?: Record<string, string | number>) => string
+const LOCALE_NS = 'trust-device'
+const EN = {
+  title: 'Remote access',
+  hint1: 'Scan with your phone camera, then on the page that opens',
+  share: 'Share',
+  addHs: 'Add to Home Screen',
+  more: 'More',
+  less: 'Less',
+  copyLink: 'Copy QR link',
+  copyAddr: 'Copy address',
+  renew: 'Renew now',
+  renewing: 'Renewing…',
+  copied: 'Copied',
+  session: 'Signed in here for {n} more days; renews automatically with daily use.',
+  secret: 'The QR link works like a password. Share it only with devices you trust.',
+  error: 'Could not read status (HTTP {c})',
+  copyFail: 'Copy failed',
+  close: 'Close',
+}
+const ZH: Record<keyof typeof EN, string> = {
+  title: '远程访问',
+  hint1: '手机相机扫码，然后在打开的页面里',
+  share: '分享',
+  addHs: '添加到主屏幕',
+  more: '更多',
+  less: '收起',
+  copyLink: '复制二维码链接',
+  copyAddr: '复制访问地址',
+  renew: '立即续期',
+  renewing: '续期中…',
+  copied: '已复制',
+  session: '本机登录态：剩余 {n} 天，每天使用会自动续期。',
+  secret: '二维码链接等同于密码，只给信任的设备。',
+  error: '无法读取状态（HTTP {c}）',
+  copyFail: '复制失败',
+  close: '关闭',
+}
+
 // The library's default byte encoder is Latin-1 (charCodeAt & 0xff). Install URLs
 // are ASCII today, but encode as UTF-8 so a non-ASCII host or path can never
 // silently corrupt the symbol. This only touches our bundled copy.
@@ -52,7 +91,7 @@ function QrCanvas({ text, size: px = 220 }: { text: string; size?: number }) {
 }
 
 // ---------- panel state ----------
-const CLIENT_BUILD = '2026-12-04.7'
+const CLIENT_BUILD = '2026-12-16.1'
 let open = false
 const listeners = new Set<() => void>()
 const subscribe = (fn: () => void) => {
@@ -132,7 +171,7 @@ async function renewSilently() {
 }
 
 type Css = React.CSSProperties
-function FooterButton() {
+function FooterButton({ t }: { t: Translate }) {
   const isOpen: boolean = React.useSyncExternalStore(subscribe, getOpen)
   return React.createElement(
     'button',
@@ -143,7 +182,7 @@ function FooterButton() {
       style: {
         background: 'none',
         border: 0,
-        color: isOpen ? 'var(--accent, #4f8cff)' : 'inherit',
+        color: isOpen ? 'var(--dsw-alias-brand-primary)' : 'inherit',
         cursor: 'pointer',
         padding: 6,
         display: 'flex',
@@ -170,7 +209,7 @@ function FooterButton() {
     ),
   )
 }
-function Panel() {
+function Panel({ t }: { t: Translate }) {
   const [status, setStatus] = React.useState<Status | null>(null)
   const [err, setErr] = React.useState('')
   const [copied, setCopied] = React.useState('')
@@ -210,41 +249,25 @@ function Panel() {
       setRenewing(false)
     }
   }
-  // Take colors from the host shell so the panel follows the DSH theme (light/dark)
-  // instead of assuming a dark surface. Look the entry up by its current label so
-  // this keeps working in either UI language.
-  const theme = React.useMemo(() => {
-    const btn = document.querySelector('button[title="' + t('title') + '"]')
-    const surface = btn?.closest('nav, aside, [class*="sidebar"]') || document.body
-    const cs = getComputedStyle(surface),
-      cb = btn ? getComputedStyle(btn) : cs
-    const fg = cb.color || cs.color || '#111'
-    const bg =
-      cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)'
-        ? cs.backgroundColor
-        : getComputedStyle(document.body).backgroundColor
-    return { fg, bg }
-  }, [])
-  const mix = (color: string, pct: number) => 'color-mix(in srgb, ' + color + ' ' + pct + '%, transparent)'
   const btn: Css = {
     padding: '8px 14px',
     borderRadius: 10,
-    border: '1px solid ' + mix(theme.fg, 22),
-    background: mix(theme.fg, 6),
-    color: theme.fg,
+    border: '1px solid var(--dsw-alias-border-l2)',
+    background: 'var(--dsw-alias-bg-layer-2)',
+    color: 'var(--dsw-alias-label-primary)',
     cursor: 'pointer',
     fontSize: 14,
   }
   const card: Css = {
-    background: theme.bg,
-    color: theme.fg,
-    border: '1px solid ' + mix(theme.fg, 12),
+    background: 'var(--dsw-alias-bg-layer-1)',
+    color: 'var(--dsw-alias-label-primary)',
+    border: '1px solid var(--dsw-alias-border-l2)',
     borderRadius: 16,
     width: 'min(92vw, 380px)',
     padding: 22,
-    boxShadow: '0 20px 60px rgba(0,0,0,.35)',
+    boxShadow: 'var(--dsw-elevation-panel)',
   }
-  const muted: Css = { fontSize: 13, opacity: 0.65, lineHeight: 1.5 }
+  const muted: Css = { fontSize: 13, color: 'var(--dsw-alias-label-secondary)', lineHeight: 1.5 }
   const qrText = status && (status.installUrl || status.url)
   return React.createElement(
     'div',
@@ -252,7 +275,7 @@ function Panel() {
       style: {
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0,0,0,.55)',
+        background: 'var(--dsw-alias-bg-mask-1)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -282,7 +305,11 @@ function Panel() {
       ),
       err &&
         !status &&
-        React.createElement('p', { style: { color: '#ff7b72', fontSize: 13, margin: 0 } }, t('error', { c: err })),
+        React.createElement(
+          'p',
+          { style: { color: 'var(--dsw-alias-state-error-primary)', fontSize: 13, margin: 0 } },
+          t('error', { c: err }),
+        ),
       qrText &&
         React.createElement(
           'div',
@@ -350,71 +377,57 @@ function Panel() {
     ),
   )
 }
-function OverlayEntry() {
+function OverlayEntry({ t }: { t: Translate }) {
   const isOpen: boolean = React.useSyncExternalStore(subscribe, getOpen)
-  return isOpen ? React.createElement(Panel) : null
-}
-
-const STRINGS: Record<string, [string, string]> = {
-  title: ['远程访问', 'Remote access'],
-  hint1: ['手机相机扫码，然后在打开的页面里', 'Scan with your phone camera, then on the page that opens'],
-  share: ['分享', 'Share'],
-  addHs: ['添加到主屏幕', 'Add to Home Screen'],
-  more: ['更多', 'More'],
-  less: ['收起', 'Less'],
-  copyLink: ['复制二维码链接', 'Copy QR link'],
-  copyAddr: ['复制访问地址', 'Copy address'],
-  renew: ['立即续期', 'Renew now'],
-  renewing: ['续期中…', 'Renewing…'],
-  copied: ['已复制', 'Copied'],
-  session: [
-    '本机登录态：剩余 {n} 天，每天使用会自动续期。',
-    'Signed in here for {n} more days; renews automatically with daily use.',
-  ],
-  secret: [
-    '二维码链接等同于密码，只给信任的设备。',
-    'The QR link works like a password. Share it only with devices you trust.',
-  ],
-  error: ['无法读取状态（HTTP {c}）', 'Could not read status (HTTP {c})'],
-  copyFail: ['复制失败', 'Copy failed'],
-  close: ['关闭', 'Close'],
-}
-let lang = 'zh'
-const t = (key: string, vars?: Record<string, string | number>) => {
-  const pair = STRINGS[key] ?? [key, key]
-  let str = pair[lang === 'en' ? 1 : 0]
-  if (vars) for (const k of Object.keys(vars)) str = str.replace('{' + k + '}', String(vars[k]))
-  return str
+  return isOpen ? React.createElement(Panel, { t }) : null
 }
 
 interface ClientContext {
   effect: (setup: () => unknown, label?: string) => unknown
   slots: {
     inject: (slot: string, setup: () => unknown) => unknown
-    register: (def: { name: string; id: string; order: number; label: string }, render: () => unknown) => unknown
+    register: (
+      def: {
+        name: string
+        id: string
+        order: number
+        label: string | (() => string)
+        locale?: string
+      },
+      render: React.ComponentType<{ t: Translate }>,
+    ) => unknown
   }
-  locale?: { getSnapshot?: () => { active?: string }; subscribe?: (fn: () => void) => () => void }
+  locale: {
+    register: (ns: string, dicts: Record<string, Record<string, string>>) => () => void
+    bind: (ns: string) => Translate
+  }
 }
 export const inject = ['slots', 'locale']
 export function apply(ctx: ClientContext) {
-  try {
-    const sync = () => {
-      const active = ctx.locale?.getSnapshot?.().active || ''
-      lang = active.toLowerCase().startsWith('en') ? 'en' : 'zh'
-    }
-    sync()
-    ctx.effect(() => ctx.locale?.subscribe?.(sync) || (() => {}), 'trust-device: locale')
-  } catch {
-    /* locale service unavailable: stay zh */
-  }
+  ctx.effect(() => ctx.locale.register(LOCALE_NS, { en: EN, zh: ZH }), 'trust-device: locale')
+  const t = ctx.locale.bind(LOCALE_NS)
   ctx.slots.inject('sidebar.footer.action', () =>
-    ctx.slots.register({ name: 'sidebar.footer.action', id: 'trust-device', order: 90, label: t('title') }, () =>
-      React.createElement(FooterButton),
+    ctx.slots.register(
+      {
+        name: 'sidebar.footer.action',
+        id: 'trust-device',
+        order: 90,
+        label: () => t('title'),
+        locale: LOCALE_NS,
+      },
+      FooterButton,
     ),
   )
   ctx.slots.inject('shell.overlay', () =>
-    ctx.slots.register({ name: 'shell.overlay', id: 'trust-device-panel', order: 100, label: t('title') }, () =>
-      React.createElement(OverlayEntry),
+    ctx.slots.register(
+      {
+        name: 'shell.overlay',
+        id: 'trust-device-panel',
+        order: 100,
+        label: () => t('title'),
+        locale: LOCALE_NS,
+      },
+      OverlayEntry,
     ),
   )
   void renewSilently()

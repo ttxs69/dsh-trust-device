@@ -32,3 +32,11 @@ test('client bundle: the panel body survived bundling', () => {
   assert.match(bundle, /Copy address/, 'panel strings missing — body was tree-shaken')
   assert.match(bundle, /__trust\/status/, 'status route missing — body was tree-shaken')
 })
+
+test('client bundle: uses the host locale and theme contracts', () => {
+  assert.match(bundle, /Remote access/)
+  assert.match(bundle, /远程访问/)
+  assert.match(bundle, /--dsw-alias-bg-layer-1/)
+  assert.match(bundle, /--dsw-alias-label-primary/)
+  assert.doesNotMatch(bundle, /document\.querySelector/)
+})

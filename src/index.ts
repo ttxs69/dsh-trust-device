@@ -97,7 +97,7 @@ export interface HostContext {
     authenticatedUrl?: (root: string) => string
     fetch: { register: (route: FetchRoute) => unknown }
   }
-  webServer?: { getOrigin?: () => string; register: (route: ExactRoute) => unknown }
+  webServer: { getOrigin?: () => string; register: (route: ExactRoute) => unknown }
   webApp: { getAdvertisedUrl: () => string }
   /** Cordis emit with a dispatch subject: webserver/* events are addressed to
    * the WebServer instance, so collectors must pass it. */
@@ -166,7 +166,7 @@ export function apply(ctx: HostContext, config: PluginConfig = {}) {
     try {
       return ctx.webApp.getAdvertisedUrl()
     } catch {
-      return ctx.webServer?.getOrigin?.() ?? ''
+      return ctx.webServer.getOrigin?.() ?? ''
     }
   }
   // The token is owned by the auth provider, never by this plugin: ask the
@@ -176,7 +176,7 @@ export function apply(ctx: HostContext, config: PluginConfig = {}) {
     try {
       const base = advertised()
       new URL(base)
-      if (ctx.webServer !== undefined) ctx.emit(ctx.webServer, 'webserver/entry-url', base, entries)
+      ctx.emit(ctx.webServer, 'webserver/entry-url', base, entries)
     } catch {
       return null
     }
@@ -238,24 +238,16 @@ export function apply(ctx: HostContext, config: PluginConfig = {}) {
   // Wire every registration through ctx.effect so removing the plugin disposes
   // its routes; otherwise a stale entry makes the next install fail with
   // "already registered" and the authenticated routes silently disappear.
-  try {
-    ctx.effect(() => ctx.connection.fetch.register(statusRoute), 'trust-device: status route')
-    ctx.effect(() => ctx.connection.fetch.register(renewRoute), 'trust-device: renew route')
-    diag('fetch routes registered')
-  } catch (e) {
-    diag('fetch route registration failed: ' + ((e as Error)?.stack || e))
-  }
+  ctx.effect(() => ctx.connection.fetch.register(statusRoute), 'trust-device: status route')
+  ctx.effect(() => ctx.connection.fetch.register(renewRoute), 'trust-device: renew route')
+  diag('fetch routes registered')
 
   // Public, unauthenticated. No secret is served: the page only forwards a token
   // the caller already holds to DSH's own exchange route; the manifest echoes it
   // back into start_url for the device that is installing the app.
   const regPublic = (route: ExactRoute, label: string) => {
-    try {
-      ctx.effect(() => ctx.webServer?.register(route), label)
-      diag(label + ' registered')
-    } catch (e) {
-      diag(label + ' failed: ' + ((e as Error)?.stack || e))
-    }
+    ctx.effect(() => ctx.webServer.register(route), label)
+    diag(label + ' registered')
   }
   regPublic(
     {

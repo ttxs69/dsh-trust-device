@@ -58,6 +58,20 @@ test('registers two authenticated fetch routes and two public exact routes', () 
   for (const route of exactRoutes.values()) assert.equal(route.auth, 'anonymous')
 })
 
+test('route registration errors fail apply instead of silently dropping routes', () => {
+  const first = fakeCtx()
+  first.ctx.connection.fetch.register = () => {
+    throw new Error('duplicate fetch route')
+  }
+  assert.throws(() => apply(first.ctx), /duplicate fetch route/)
+
+  const second = fakeCtx()
+  second.ctx.webServer.register = () => {
+    throw new Error('duplicate public route')
+  }
+  assert.throws(() => apply(second.ctx), /duplicate public route/)
+})
+
 test('status carries the token-bearing install URL and the session decoded from the cookie', async () => {
   const { fetchRoutes } = fakeCtx()
   const issuedAt = Date.now() - 86_400_000,
