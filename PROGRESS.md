@@ -2,6 +2,10 @@
 
 已完成的工作，按时间倒序。每条带 commit，细节看 commit 本身；待办看 [TODO.md](TODO.md)，功能清单看 [FEATURES.md](FEATURES.md)，带日期的事件看 [EVENTS.md](EVENTS.md)。
 
+## 2026-12-16
+
+- **按 DSH 插件契约修正 0.5.1 源码**（`7287a76`，未发版）：面板改走 `ctx.effect` 注册的 `ctx.locale` 字典并把稳定 `t` 传入 slot；颜色从宿主侧栏 DOM 取样改为 `--dsw-alias-*` token；补齐 `locale/en.json`、`locale/zh.json`、`icon.svg` 的 exports/files；`dsh.client.inject` 改为实际提供渲染、locale、布局和侧栏的四个包；`webServer` 改必需，路由注册异常不再吞掉。`check-readme` 改读 `EN`/`ZH`，新增 `test/plugin.test.ts` 与 apply/bundle 断言。`npm run check` 通过（22 tests）；在独立 `DSH_HOME=/tmp/dsh-trust-correctness-20261216` 的 0.3.0-rc.2 宿主上 e2e A1–A7/B1–B2 全绿，zh-CN 浏览器上下文渲染中文面板与插值，DSH `readPluginMeta` 返回双语标题/说明及 icon。未触碰生产 profile、生产宿主或 npm 发布。
+
 ## 2026-12-14
 
 - **在真实 0.3.0-rc.2 宿主上验证 0.5.1**（`213ec05`，配套 `9f742c8`）：隔离环境 `/tmp/dsh-rc2`（`npm i @deepseek-ai/dsh@0.3.0-rc.2`，`DSH_HOME` 独立，装注册表产物，`dsh web --port 3131`）上把此前只有源码推断的结论跑成了实测：`/__trust/pwa` 与 manifest 无 cookie 均 200、`/` 与 `/api/__trust/status` 无 cookie 401、`/?token=…` 303、带 cookie 的 `/` 200；status 给出带 token 的 `url`/`installUrl`、`version=0.5.1`、`clientBuild=2026-12-04.7`；renew 302 回带 token URL；rc.2 上没有 `authenticatedUrl`，所以链接只可能来自 `webserver/entry-url`。e2e 增加 `DSH_E2E_HOST`（cookie domain 跟 hostname 走）与 `dismissGates()`（全新 profile 的 Preview Notice / Get started 两个模态会吞点击，且 Get started 只挡中间、不挡左下角侧栏，所以必须无条件先清），A1–A7/B1–B2 在 rc.2、全新 `DSH_HOME`、生产宿主上各跑一遍全绿。顺带修掉 `renew.mjs` 的 `useLiteralKeys`——它让 `98e6b41` 之后的 HEAD 一直是红的。

@@ -26,6 +26,10 @@
 - [x] 在真实 0.3.0-rc.2 宿主上闭环（原先只有读源码的推断）：`/tmp/dsh-rc2` 装 `@deepseek-ai/dsh@0.3.0-rc.2`，`DSH_HOME` 独立，插件装的是注册表上的 0.5.1，`dsh web --port 3131`。pwa/manifest 无 cookie 200，`/`、status 无 cookie 401，`/?token=` 303，status 返回带 token 的 installUrl 与 `version=0.5.1`（rc.2 没有 `authenticatedUrl`，只能走 entry-url），e2e A1–A7/B1–B2 全绿，全新 `DSH_HOME` 上再跑一遍也绿（`213ec05` 让 harness 支持 `DSH_E2E_HOST` 并先关引导模态）
 - [x] 对真实宿主跑 `npm run test:e2e`：A1–A7、B1–B2 全绿（host version=0.5.1、clientBuild=2026-12-04.7、面板版本标记 v0.5.1）。`/__trust/pwa` 经 tailnet 200，不再是 401
 
+## 已完成（2026-12-16，DSH 插件契约修正）
+
+- [x] 按 DSH 0.3.0-rc.2 的插件契约修正并验证（`7287a76`，未发版）：面板文案改从 `ctx.locale` 的 `EN`/`ZH` 字典取，并接收 slot 注入的 `t`；颜色改用 `--dsw-alias-*` token；包导出 `locale/en.json`、`locale/zh.json` 和 `icon.svg`；`dsh.client.inject` 删掉不存在的 runtime、列上实际提供 renderer/locale 服务的包；`webServer` 不再可选，路由注册失败会中止 apply。`npm run check` 22/22 通过；隔离 0.3.0-rc.2 宿主 e2e A1–A7/B1–B2 全绿，zh-CN 上下文中文面板及 `{n}` 插值正常，DSH `readPluginMeta` 返回双语元数据和 icon。未动生产 profile/宿主，未发布 npm
+
 ## 工程化（2026-12-04 记录，按此顺序做）
 
 - [x] 1. 工程配置：Biome（lint+format，对齐仓库既有风格：单引号/无分号/2 空格），`npm run check` = lint + test + check:readme，CI 复用；typecheck 在第 2 步加入 check。
