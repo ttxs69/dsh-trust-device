@@ -4,6 +4,7 @@
 
 ## 2026-12-16
 
+- **发布 0.5.2 并把生产升级到注册表产物**（`66e717c`，tag `v0.5.2`）：release workflow run 49724797022 经 OIDC Trusted Publishing 发布，provenance logIndex 4431507168，registry `latest=0.5.2`；tarball 的 10 个文件（两个 lib、cordis patch、双语 locale、icon、双 README、LICENSE、package.json）都与工作区逐字节一致。生产执行 `dsh plugin --profile web add @ttxs69/dsh-trust-device@0.5.2`，profile 精确钉在 `0.5.2`；`touch cordis.patch.yml` 不会让 HMR 重组（内容字符串未变），临时追加注释使宿主自行把已换文件的插件替换到 0.5.2、随即恢复原字节（sha256 一致），全程未重启。13:20:13 起状态为 `version=0.5.2 clientBuild=2026-12-16.1`，生产宿主 e2e A1–A7/B1–B2 全绿，面板显示 `dsh-trust-device v0.5.2`。
 - **按 DSH 插件契约修正 0.5.1 源码**（`7287a76`，未发版）：面板改走 `ctx.effect` 注册的 `ctx.locale` 字典并把稳定 `t` 传入 slot；颜色从宿主侧栏 DOM 取样改为 `--dsw-alias-*` token；补齐 `locale/en.json`、`locale/zh.json`、`icon.svg` 的 exports/files；`dsh.client.inject` 改为实际提供渲染、locale、布局和侧栏的四个包；`webServer` 改必需，路由注册异常不再吞掉。`check-readme` 改读 `EN`/`ZH`，新增 `test/plugin.test.ts` 与 apply/bundle 断言。`npm run check` 通过（22 tests）；在独立 `DSH_HOME=/tmp/dsh-trust-correctness-20261216` 的 0.3.0-rc.2 宿主上 e2e A1–A7/B1–B2 全绿，zh-CN 浏览器上下文渲染中文面板与插值，DSH `readPluginMeta` 返回双语标题/说明及 icon。未触碰生产 profile、生产宿主或 npm 发布。
 
 ## 2026-12-14

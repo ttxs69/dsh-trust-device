@@ -28,7 +28,8 @@
 
 ## 已完成（2026-12-16，DSH 插件契约修正）
 
-- [x] 按 DSH 0.3.0-rc.2 的插件契约修正并验证（`7287a76`，未发版）：面板文案改从 `ctx.locale` 的 `EN`/`ZH` 字典取，并接收 slot 注入的 `t`；颜色改用 `--dsw-alias-*` token；包导出 `locale/en.json`、`locale/zh.json` 和 `icon.svg`；`dsh.client.inject` 删掉不存在的 runtime、列上实际提供 renderer/locale 服务的包；`webServer` 不再可选，路由注册失败会中止 apply。`npm run check` 22/22 通过；隔离 0.3.0-rc.2 宿主 e2e A1–A7/B1–B2 全绿，zh-CN 上下文中文面板及 `{n}` 插值正常，DSH `readPluginMeta` 返回双语元数据和 icon。未动生产 profile/宿主，未发布 npm
+- [x] 按 DSH 0.3.0-rc.2 的插件契约修正并验证（`7287a76`）：面板文案改从 `ctx.locale` 的 `EN`/`ZH` 字典取，并接收 slot 注入的 `t`；颜色改用 `--dsw-alias-*` token；包导出 `locale/en.json`、`locale/zh.json` 和 `icon.svg`；`dsh.client.inject` 删掉不存在的 runtime、列上实际提供 renderer/locale 服务的包；`webServer` 不再可选，路由注册失败会中止 apply。`npm run check` 22/22 通过；隔离 0.3.0-rc.2 宿主 e2e A1–A7/B1–B2 全绿，zh-CN 上下文中文面板及 `{n}` 插值正常，DSH `readPluginMeta` 返回双语元数据和 icon。该代码提交当时未动生产 profile/宿主，未发布 npm
+- [x] 发 0.5.2 并升级生产：`npm version 0.5.2` → `66e717c` + tag `v0.5.2`，release run 49724797022 经 OIDC 发布成功，provenance logIndex 4431507168，registry `latest=0.5.2`；tarball 的 10 个文件与工作区逐字节一致。`dsh plugin --profile web add @ttxs69/dsh-trust-device@0.5.2` 后 profile 为精确 `"0.5.2"`；`touch` 不触发重组，临时在 `cordis.patch.yml` 追加注释、待宿主自行重组到 `version=0.5.2 clientBuild=2026-12-16.1` 后恢复原字节（sha256 一致）。未重启生产宿主，e2e A1–A7/B1–B2 全绿，面板版本标记 `v0.5.2`，截图二维码解码确认是生产安装页
 
 ## 工程化（2026-12-04 记录，按此顺序做）
 
