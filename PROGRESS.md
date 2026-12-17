@@ -2,6 +2,10 @@
 
 已完成的工作，按时间倒序。每条带 commit，细节看 commit 本身；待办看 [TODO.md](TODO.md)，功能清单看 [FEATURES.md](FEATURES.md)，带日期的事件看 [EVENTS.md](EVENTS.md)。
 
+## 2026-12-17
+
+- **扫码链接跨 DSH 重启**（`dca1752`）：根因是旧二维码里放的是 DSH 当次启动签发的 launch token，重启即换；DSH 自己的会话 Cookie 本来靠持久密钥跨重启有效。改为插件只在 DSH credentials 里保存随机 256 位签名密钥（grant `dsh-trust-device/link`），HMAC-SHA256 派生 43 字符公开链接；`/__trust/enter` 校验后 302 到宿主当前签名 URL，由 DSH 自己发会话 Cookie。`status.installUrl`、二维码、manifest、复制按钮都改用持久链接；面板「更多」可两次点击重置链接，旧链接立刻 401、已登录会话不受影响。旧版二维码/剪贴板里的 `?token=` 不再自动兑换，升级后重扫一次。`npm run check` 全绿（30 tests，README 配对、pack、lib 产物一致）；隔离宿主 DSH 0.3.0-rc.3 两次重启验证持久链接、UI 轮换和旧会话均符合预期，生产 profile/宿主与 npm 未动。
+
 ## 2026-12-16
 
 - **发布 0.5.2 并把生产升级到注册表产物**（`66e717c`，tag `v0.5.2`）：release workflow run 49724797022 经 OIDC Trusted Publishing 发布，provenance logIndex 4431507168，registry `latest=0.5.2`；tarball 的 10 个文件（两个 lib、cordis patch、双语 locale、icon、双 README、LICENSE、package.json）都与工作区逐字节一致。生产执行 `dsh plugin --profile web add @ttxs69/dsh-trust-device@0.5.2`，profile 精确钉在 `0.5.2`；`touch cordis.patch.yml` 不会让 HMR 重组（内容字符串未变），临时追加注释使宿主自行把已换文件的插件替换到 0.5.2、随即恢复原字节（sha256 一致），全程未重启。13:20:13 起状态为 `version=0.5.2 clientBuild=2026-12-16.1`，生产宿主 e2e A1–A7/B1–B2 全绿，面板显示 `dsh-trust-device v0.5.2`。
