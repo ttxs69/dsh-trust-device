@@ -9,9 +9,9 @@
 - [x] 文档和约束同步：README 双语、selftest 按钮字典、AGENTS 安全红线；升级说明写明旧二维码要重扫一次
 - [x] `npm run check` 全绿；隔离宿主 `/tmp/dsh-trust-link-20261217`（DSH 0.3.0-rc.3，127.0.0.1:3131，工作区 link 安装）实测：重启前 issuance 链接，重启后宿主 launch URL 变了而 `installUrl` 不变，全新浏览器用旧链接 `/__trust/enter` → 200 + 新 DSH 会话 Cookie；Playwright 点「重置链接」两次 → 旧链接 401、新链接 200、三个已有会话均仍 200；第二次重启后旋转过的链接仍 200、重置前的旧链接仍 401。生产 profile/宿主和 npm 未动
 
-## 尚未发布
+## 已发布（2026-12-17，v0.6.0）
 
-- [ ] 发版并把生产升到带持久链接的版本；升级后用户需重新扫一次新二维码（旧二维码是启动 token）
+- [x] 发版并升级生产：`npm version 0.6.0` → `ff3746d` + tag `v0.6.0`，release run 50031949794 成功；registry `latest=0.6.0`，10 个发布文件与工作区一致；`dsh plugin --profile web add @ttxs69/dsh-trust-device@0.6.0` 后通过临时修改 profile `cordis.patch.yml` 触发宿主重载并恢复原字节，status 变为 `0.6.0 / 2026-12-17.1`，pid 39509 未重启；生产 e2e A1–A7/B1–B2 全绿。用户升级后需重新扫一次新二维码（旧二维码是启动 token）
 
 ## 已完成（v0.3.0，npm 首版已发布 `@ttxs69/dsh-trust-device@0.3.0`，2026-12-04）
 
