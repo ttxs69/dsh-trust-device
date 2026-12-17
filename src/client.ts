@@ -1,6 +1,6 @@
 // Browser half of dsh-trust-device. Contributes one sidebar footer action and
-// one shell overlay. The panel shows the advertised URL, a QR of the connection's
-// authenticated URL, and renews this browser's cookie (sliding session).
+// one shell overlay. The panel shows the address, a QR of the host's persistent
+// sign-in link, renews this browser's cookie, and can rotate the link.
 //
 // tsdown wraps this file in the classic-script envelope the DSH module loader
 // expects (tsdown.config.ts): its banner opens `window.__ModuleLoader__.load({ id,
@@ -24,9 +24,13 @@ const EN = {
   copyAddr: 'Copy address',
   renew: 'Renew now',
   renewing: 'Renewing…',
+  reset: 'Reset link',
+  resetConfirm: 'Click again to invalidate the old link',
+  resetting: 'Resetting…',
   copied: 'Copied',
   session: 'Signed in here for {n} more days; renews automatically with daily use.',
-  secret: 'The QR link works like a password. Share it only with devices you trust.',
+  secret:
+    'The QR link works like a password and survives DSH restarts. Reset it to block devices that only have the link; already signed-in sessions stay signed in.',
   error: 'Could not read status (HTTP {c})',
   copyFail: 'Copy failed',
   close: 'Close',
@@ -42,9 +46,12 @@ const ZH: Record<keyof typeof EN, string> = {
   copyAddr: '复制访问地址',
   renew: '立即续期',
   renewing: '续期中…',
+  reset: '重置链接',
+  resetConfirm: '再点一次，让旧链接立即失效',
+  resetting: '重置中…',
   copied: '已复制',
   session: '本机登录态：剩余 {n} 天，每天使用会自动续期。',
-  secret: '二维码链接等同于密码，只给信任的设备。',
+  secret: '二维码链接等同于密码，DSH 重启后仍有效。重置后，只持有旧链接的设备无法再登录；已登录设备的会话不受影响。',
   error: '无法读取状态（HTTP {c}）',
   copyFail: '复制失败',
   close: '关闭',
@@ -91,7 +98,7 @@ function QrCanvas({ text, size: px = 220 }: { text: string; size?: number }) {
 }
 
 // ---------- panel state ----------
-const CLIENT_BUILD = '2026-12-16.1'
+const CLIENT_BUILD = '2026-12-17.1'
 let open = false
 const listeners = new Set<() => void>()
 const subscribe = (fn: () => void) => {
@@ -109,6 +116,7 @@ interface Status {
   advertisedUrl: string
   url: string
   renewPath: string
+  rotatePath: string
   pwaUrl: string
   installUrl: string | null
   session: { issuedAt: number; expiresAt: number; remainingDays: number } | null
@@ -215,6 +223,8 @@ function Panel({ t }: { t: Translate }) {
   const [copied, setCopied] = React.useState('')
   const [more, setMore] = React.useState(false)
   const [renewing, setRenewing] = React.useState(false)
+  const [resetting, setResetting] = React.useState(false)
+  const [resetArmed, setResetArmed] = React.useState(false)
   React.useEffect(() => {
     let alive = true
     fetchStatus()
@@ -228,6 +238,11 @@ function Panel({ t }: { t: Translate }) {
       alive = false
     }
   }, [])
+  React.useEffect(() => {
+    if (!resetArmed) return
+    const timer = setTimeout(() => setResetArmed(false), 5000)
+    return () => clearTimeout(timer)
+  }, [resetArmed])
   const copy = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text)
@@ -247,6 +262,28 @@ function Panel({ t }: { t: Translate }) {
       setErr(String((e as Error)?.message || e))
     } finally {
       setRenewing(false)
+    }
+  }
+  const resetLink = async () => {
+    if (!resetArmed) {
+      setResetArmed(true)
+      return
+    }
+    setResetting(true)
+    setErr('')
+    try {
+      const res = await fetch(status?.rotatePath ?? '/api/__trust/rotate', {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      })
+      if (!res.ok) throw new Error('HTTP ' + res.status)
+      setStatus(await fetchStatus())
+      setResetArmed(false)
+    } catch (e) {
+      setErr(String((e as Error)?.message || e))
+    } finally {
+      setResetting(false)
     }
   }
   const btn: Css = {
@@ -367,6 +404,24 @@ function Panel({ t }: { t: Translate }) {
                 { type: 'button', style: btn, disabled: renewing, onClick: renew },
                 renewing ? t('renewing') : t('renew'),
               ),
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                style: {
+                  ...btn,
+                  ...(resetArmed
+                    ? {
+                        borderColor: 'var(--dsw-alias-state-error-primary)',
+                        color: 'var(--dsw-alias-state-error-primary)',
+                      }
+                    : {}),
+                },
+                disabled: resetting,
+                onClick: resetLink,
+              },
+              resetting ? t('resetting') : resetArmed ? t('resetConfirm') : t('reset'),
+            ),
           ),
           status.session &&
             React.createElement('p', { style: muted }, t('session', { n: Math.floor(status.session.remainingDays) })),

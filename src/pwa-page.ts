@@ -1,8 +1,9 @@
 // Public install/login page for iOS home-screen web apps, served at /__trust/pwa.
 // Inline script, no dependencies: the page must work in a browser that holds no
-// cookie yet. Query `?token=` signs this browser in and prepares a per-install
-// manifest so the Home Screen app starts with the token and signs its own isolated
-// cookie jar in on first launch.
+// cookie yet. Query `?link=` is the host's persistent grant, exchanged for a
+// current launch URL so DSH signs this browser in with its normal durable cookie.
+// The manifest keeps the same link, so the Home Screen app can sign its isolated
+// cookie jar in on its first launch after any host restart.
 export const PWA_HTML = `<!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,16 +26,16 @@ button{padding:13px 16px;border-radius:12px;border:1px solid #333;background:#2a
 (function(){
   var ZH = !/^en/i.test(navigator.language || 'zh')
   var T = function(zh, en){ return ZH ? zh : en }
-  var c = document.getElementById('c'), q = new URLSearchParams(location.search), token = q.get('token') || ''
+  var c = document.getElementById('c'), q = new URLSearchParams(location.search), link = q.get('link') || ''
   function esc(s){ return String(s).replace(/[&<>"]/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m] }) }
   function spin(){ c.innerHTML = '<div class="s"><div class="spin"></div></div>' }
   function head(extra){ return '<img class="logo" src="/icon-192.png" alt=""><h1>DeepSeek Harness</h1>' + (extra || '') }
-  function exchange(t){ return fetch('/?token=' + encodeURIComponent(t), { credentials: 'same-origin', redirect: 'follow', cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error(String(r.status)) }) }
+  function exchange(l){ return fetch('/__trust/enter?link=' + encodeURIComponent(l), { credentials: 'same-origin', redirect: 'follow', cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error(String(r.status)) }) }
   function probe(){ return fetch('/api/__trust/status', { credentials: 'same-origin', cache: 'no-store' }) }
   function enter(){ location.replace('/') }
   // Safari: already signed in by the exchange above; tell the user how to install.
   function installPage(){
-    if (token) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = '/__trust/manifest.webmanifest?token=' + encodeURIComponent(token); document.head.appendChild(l) }
+    if (link) { var m = document.createElement('link'); m.rel = 'manifest'; m.href = '/__trust/manifest.webmanifest?link=' + encodeURIComponent(link); document.head.appendChild(m) }
     c.innerHTML = head('<p class="ok">✓ ' + T('这台设备已登录','This device is signed in') + '</p>') +
       '<div class="step"><b>1</b><span>' + T('点 Safari 底部的 <span class="share">分享</span> 按钮（方框向上箭头）','Tap Safari\\'s <span class="share">Share</span> button (square with an up arrow)') + '</span></div>' +
       '<div class="step"><b>2</b><span>' + T('选「添加到主屏幕」，确认','Choose Add to Home Screen and confirm') + '</span></div>' +
@@ -46,19 +47,29 @@ button{padding:13px 16px;border-radius:12px;border:1px solid #333;background:#2a
   function form(msg){
     c.innerHTML = head('<p>' + esc(msg) + '</p>') +
       '<p>' + T('在电脑或已登录的设备上打开 DSH → 侧栏底部「远程访问」→ 扫码或复制授权链接，粘贴到下面。','On your computer or any signed-in device: DSH → Remote access (bottom of the sidebar) → scan or copy the link, then paste it here.') + '</p>' +
-      '<input id="u" type="url" placeholder="https://' + esc(location.host) + '/?token=…" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<input id="u" type="url" placeholder="https://' + esc(location.host) + '/__trust/pwa?link=…" autocomplete="off" autocapitalize="off" spellcheck="false">' +
       '<button class="primary" id="go">' + T('登录','Sign in') + '</button>' +
       '<p style="font-size:13px">' + T('链接等同于密码，不要转发。','The link works like a password. Do not forward it.') + '</p>'
     var u = document.getElementById('u'), go = document.getElementById('go')
-    function submit(){ var v = u.value.trim(), t = ''; try { t = new URL(v).searchParams.get('token') || '' } catch (e) {} if (!t) { u.style.borderColor = '#ff7b72'; return } location.replace('/?token=' + encodeURIComponent(t)) }
+    function submit(){
+      var v = u.value.trim(), l = '', t = ''
+      try { var p = new URL(v).searchParams; l = p.get('link') || ''; t = p.get('token') || '' } catch (e) {}
+      if (l) { location.replace('/__trust/pwa?link=' + encodeURIComponent(l)); return }
+      if (t) { location.replace('/?token=' + encodeURIComponent(t)); return }
+      u.style.borderColor = '#ff7b72'
+    }
     go.onclick = submit; u.onkeydown = function(e){ if (e.key === 'Enter') submit() }
   }
   var isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches
-  if (token) {
-    exchange(token).then(function(){
+  if (link) {
+    exchange(link).then(function(){
       // Inside the installed app: go straight in. In Safari: stay and guide the install.
       if (isStandalone) enter(); else installPage()
-    }).catch(function(){ form(T('授权链接已失效（DSH 可能重启过）。请重新扫码。','This link has expired (DSH may have restarted). Scan again.')) })
+    }).catch(function(){
+      // A Home Screen app may still have a valid 90-day cookie after its manifest
+      // link was rotated or removed. Never strand an already signed-in device.
+      probe().then(function(r){ if (r.ok) enter(); else form(T('授权链接已失效，或已被重置。请在 DSH 里重新生成二维码。','This link is invalid or was reset. Generate a fresh QR code in DSH.')) }).catch(function(){ form(T('授权链接已失效，或已被重置。请在 DSH 里重新生成二维码。','This link is invalid or was reset. Generate a fresh QR code in DSH.')) })
+    })
     return
   }
   probe().then(function(r){ if (r.ok) enter(); else form(T('这台设备还没有登录。','This device is not signed in yet.')) }).catch(function(){ form(T('暂时连不上电脑。确认 Tailscale 已连接，然后重新打开。','Cannot reach the computer right now. Check that Tailscale is connected and try again.')) })

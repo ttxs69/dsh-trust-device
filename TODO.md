@@ -1,5 +1,18 @@
 # TODO
 
+## 已完成（2026-12-17，扫码链接跨 DSH 重启）
+
+- [x] 定位「重启后二维码失效」的根因：DSH 每次启动换 launch token，旧插件把带 token 的安装链接直接放进二维码；DSH 自己的浏览器 Cookie 本来就跨重启有效
+- [x] 持久链接：插件随机 256 位签名密钥写入 DSH 凭据 grant `dsh-trust-device/link`，用 HMAC-SHA256 派生 43 字符公开链接 token；`/__trust/enter` 校验后 302 到宿主当前签名 URL，由 DSH 自己发会话 Cookie
+- [x] 面板 status 的 `installUrl`、二维码、manifest、安装页全部改用持久链接；DSH 启动 token 仍只从宿主签发的链接读取，不落盘、不进二维码；老版本剪贴板里的 `?token=` 不再自动兑换
+- [x] 「更多 → 重置链接」：两次点击确认，POST `/api/__trust/rotate` 换密钥使旧链接立即 401；已登录 DSH 会话不受影响；失败时按钮解除且显示错误
+- [x] 文档和约束同步：README 双语、selftest 按钮字典、AGENTS 安全红线；升级说明写明旧二维码要重扫一次
+- [x] `npm run check` 全绿；隔离宿主 `/tmp/dsh-trust-link-20261217`（DSH 0.3.0-rc.3，127.0.0.1:3131，工作区 link 安装）实测：重启前 issuance 链接，重启后宿主 launch URL 变了而 `installUrl` 不变，全新浏览器用旧链接 `/__trust/enter` → 200 + 新 DSH 会话 Cookie；Playwright 点「重置链接」两次 → 旧链接 401、新链接 200、三个已有会话均仍 200；第二次重启后旋转过的链接仍 200、重置前的旧链接仍 401。生产 profile/宿主和 npm 未动
+
+## 尚未发布
+
+- [ ] 发版并把生产升到带持久链接的版本；升级后用户需重新扫一次新二维码（旧二维码是启动 token）
+
 ## 已完成（v0.3.0，npm 首版已发布 `@ttxs69/dsh-trust-device@0.3.0`，2026-12-04）
 
 - [x] owner-only 精确路由 `/api/__trust/status`、`/api/__trust/renew`；侧栏入口 + 面板

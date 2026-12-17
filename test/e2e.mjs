@@ -34,22 +34,26 @@ const ctxA = await browser.newContext({ ...iphone, viewport: { width: 390, heigh
 const pageA = await ctxA.newPage()
 const statusRes = await ctxA.request.get(HOST + '/api/__trust/status', { headers: { cookie: name + '=' + value } })
 const status = await statusRes.json()
+const stableLink = status.installUrl ? new URL(status.installUrl).searchParams.get('link') : null
+if (!stableLink) throw new Error('status.installUrl carries no persistent link')
 say('host version=' + status.version + ' clientBuild=' + status.clientBuild)
 await ctxA.clearCookies()
 say('A1 fresh jar GET / -> ' + (await pageA.goto(HOST + '/')).status() + ' (expect 401)')
 await pageA.goto(status.installUrl)
 await pageA.getByText(/这台设备已登录|This device is signed in/).waitFor({ timeout: 15000 })
 const manifestHref = await pageA.getAttribute('link[rel=manifest]', 'href')
-say('A2 install page shows 已登录; manifest href has token: ' + /token=/.test(manifestHref || ''))
+say('A2 install page shows 已登录; manifest href has link: ' + /[?&]link=/.test(manifestHref || ''))
 const manifest = await (await ctxA.request.get(HOST + manifestHref)).json()
+const manifestLink = manifest.start_url ? new URL(manifest.start_url, HOST).searchParams.get('link') : null
 say(
-  'A3 manifest start_url carries token: ' +
-    /token=/.test(manifest.start_url) +
+  'A3 manifest start_url carries the same link: ' +
+    (manifestLink === stableLink) +
     ' | display=' +
     manifest.display +
     ' scope=' +
     manifest.scope,
 )
+if (!manifestLink || manifestLink !== stableLink) throw new Error('manifest start_url lost the stable link')
 await pageA.screenshot({ path: '/tmp/pw-A-install.png' })
 await pageA.getByText(/先在 Safari 里用一下|Use it in Safari for now/).click()
 await pageA.waitForSelector('button[title="远程访问"], button[title="Remote access"]', {

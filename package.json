@@ -40,7 +40,7 @@
     "prepare": "git config core.hooksPath .githooks",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "node --test test/qr.test.ts test/apply.test.ts test/bundle.test.ts test/pwa-page.test.ts test/plugin.test.ts",
+    "test": "node --test test/qr.test.ts test/link.test.ts test/apply.test.ts test/bundle.test.ts test/pwa-page.test.ts test/plugin.test.ts",
     "test:e2e": "node test/e2e.mjs",
     "dev": "dsh --patch dev.patch.yml --profile dev --from-default-profile web --port 3099 --no-open",
     "check:readme": "node scripts/check-readme-pair.mjs",

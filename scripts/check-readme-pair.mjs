@@ -35,7 +35,21 @@ for (const t of [enText, zhText])
 const client = readFileSync(new URL('../src/client.ts', import.meta.url), 'utf8')
 const enSrc = client.slice(client.indexOf('const EN ='), client.indexOf('const ZH'))
 const zhSrc = client.slice(client.indexOf('const ZH'), client.indexOf('// The library'))
-const BUTTONS = ['title', 'share', 'addHs', 'more', 'less', 'copyLink', 'copyAddr', 'renew', 'copied', 'close']
+const BUTTONS = [
+  'title',
+  'share',
+  'addHs',
+  'more',
+  'less',
+  'copyLink',
+  'copyAddr',
+  'renew',
+  'reset',
+  'resetConfirm',
+  'resetting',
+  'copied',
+  'close',
+]
 const label = key => {
   const pattern = new RegExp(String.raw`^\s*${key}: '((?:\\.|[^'\\])*)',`, 'm')
   const en = enSrc.match(pattern)?.[1]

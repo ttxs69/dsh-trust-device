@@ -1,10 +1,11 @@
 // Host half of dsh-trust-device.
 //
-// Two exact Fetch routes on the connection's shared /api channel (authenticated
-// and owner-only by the connection before dispatch), plus one public pair outside
-// /api: an install/login page for iOS home-screen web apps (whose cookie jar is
-// isolated from Safari) and a per-install web app manifest whose start_url carries
-// the launch token, so the installed app signs itself in on first launch.
+// Owner-only Fetch routes on the connection's shared /api channel plus public
+// routes outside /api: an install/login page for iOS home-screen web apps (whose
+// cookie jar is isolated from Safari), its manifest, and the exchange endpoint
+// for the persistent sign-in link. The link is derived from a signing key in
+// DSH's durable credential store; exchanging it redirects to the host's current
+// launch URL so DSH itself issues the persistent browser cookie.
 
 import { appendFileSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -12,6 +13,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import z from '@deepseek-ai/schemastery'
+import { isLinkTokenShape, LinkStore, type RecordStore } from './link.ts'
 import { PWA_HTML } from './pwa-page.ts'
 
 // Opt-in diagnostics: DSH_TRUST_DEVICE_DIAG=/path/to/file
@@ -44,11 +46,13 @@ const VERSION: string = (() => {
   }
 })()
 
-export const inject = ['connection', 'webServer', 'webApp']
+export const inject = ['connection', 'webServer', 'webApp', 'credentials']
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{8,128}$/
 export const MANIFEST_PATH = '/__trust/manifest.webmanifest'
 export const PWA_PATH = '/__trust/pwa'
+export const ENTER_PATH = '/__trust/enter'
+export const ROTATE_PATH = '/api/__trust/rotate'
 
 export interface Session {
   version: number
@@ -75,7 +79,7 @@ export interface ExactRoute {
   handler: (
     req: { url?: string },
     res: { writeHead: (status: number, headers: Record<string, string>) => void; end: (body: string) => void },
-  ) => void
+  ) => void | Promise<void>
 }
 export interface PluginConfig {
   renewAfterElapsedDays?: number
@@ -99,6 +103,8 @@ export interface HostContext {
   }
   webServer: { getOrigin?: () => string; register: (route: ExactRoute) => unknown }
   webApp: { getAdvertisedUrl: () => string }
+  /** DSH's durable credential records; this plugin owns only dsh-trust-device/link. */
+  credentials: RecordStore
   /** Cordis emit with a dispatch subject: webserver/* events are addressed to
    * the WebServer instance, so collectors must pass it. */
   emit: (subject: unknown, event: string, ...args: unknown[]) => void
@@ -145,12 +151,12 @@ function tokenFrom(url: URL): string | null {
   return TOKEN_RE.test(t) ? t : null
 }
 
-function manifest(token: string | null) {
+function manifest(link: string | null) {
   return {
     id: '/',
     name: 'DeepSeek Harness',
     short_name: 'DSH',
-    start_url: token ? PWA_PATH + '?token=' + encodeURIComponent(token) : PWA_PATH,
+    start_url: link ? PWA_PATH + '?link=' + encodeURIComponent(link) : PWA_PATH,
     scope: '/',
     display: 'standalone',
     orientation: 'any',
@@ -198,6 +204,8 @@ export function apply(ctx: HostContext, config: PluginConfig = {}) {
   const tokenOf = () => tokenFrom(new URL(authenticated()))
   const absolute = (pathAndQuery: string) => new URL(pathAndQuery, advertised()).href
   const noStore = { 'cache-control': 'no-store' }
+  const links = new LinkStore(ctx.credentials)
+  const installUrl = (link: string) => absolute(PWA_PATH + '?link=' + encodeURIComponent(link))
 
   const statusRoute: FetchRoute = {
     path: '/api/__trust/status',
@@ -212,14 +220,16 @@ export function apply(ctx: HostContext, config: PluginConfig = {}) {
           mode: request.headers.get('sec-fetch-mode'),
         }),
       )
-      const token = tokenOf()
+      const hasLaunchToken = tokenOf() !== null
+      const link = hasLaunchToken ? await links.token() : null
       return Response.json(
         {
           advertisedUrl: advertised(),
           url: authenticated(),
           renewPath: '/api/__trust/renew',
+          rotatePath: ROTATE_PATH,
           pwaUrl: absolute(PWA_PATH),
-          installUrl: token ? absolute(PWA_PATH + '?token=' + encodeURIComponent(token)) : null,
+          installUrl: link ? installUrl(link) : null,
           session: readSessionCookie(request),
           version: VERSION,
           clientBuild: CLIENT_BUILD,
@@ -235,20 +245,63 @@ export function apply(ctx: HostContext, config: PluginConfig = {}) {
     requestBody: 'buffered',
     fetch: async () => new Response(null, { status: 302, headers: { location: authenticated(), ...noStore } }),
   }
+  const rotateRoute: FetchRoute = {
+    path: ROTATE_PATH,
+    methods: ['POST'],
+    requestBody: 'buffered',
+    fetch: async () => {
+      await links.rotate()
+      const link = tokenOf() === null ? null : await links.token()
+      return Response.json({ installUrl: link ? installUrl(link) : null }, { headers: noStore })
+    },
+  }
   // Wire every registration through ctx.effect so removing the plugin disposes
   // its routes; otherwise a stale entry makes the next install fail with
   // "already registered" and the authenticated routes silently disappear.
   ctx.effect(() => ctx.connection.fetch.register(statusRoute), 'trust-device: status route')
   ctx.effect(() => ctx.connection.fetch.register(renewRoute), 'trust-device: renew route')
+  ctx.effect(() => ctx.connection.fetch.register(rotateRoute), 'trust-device: rotate route')
   diag('fetch routes registered')
 
-  // Public, unauthenticated. No secret is served: the page only forwards a token
-  // the caller already holds to DSH's own exchange route; the manifest echoes it
-  // back into start_url for the device that is installing the app.
+  // Public, unauthenticated. No secret is served: the page only forwards the
+  // stable link the caller already holds; the manifest echoes its shape back
+  // into start_url for the device that is installing the app.
   const regPublic = (route: ExactRoute, label: string) => {
     ctx.effect(() => ctx.webServer.register(route), label)
     diag(label + ' registered')
   }
+  regPublic(
+    {
+      kind: 'exact',
+      path: ENTER_PATH,
+      auth: 'anonymous',
+      handler: async (req, res) => {
+        const link = new URL(req.url ?? '/', 'http://dsh.internal').searchParams.get('link')
+        if (!(await links.verify(link))) {
+          res.writeHead(401, {
+            'content-type': 'text/plain; charset=utf-8',
+            ...noStore,
+            'referrer-policy': 'no-referrer',
+          })
+          res.end('Invalid link')
+          return
+        }
+        const target = authenticated()
+        if (tokenFrom(new URL(target)) === null) {
+          res.writeHead(503, {
+            'content-type': 'text/plain; charset=utf-8',
+            ...noStore,
+            'referrer-policy': 'no-referrer',
+          })
+          res.end('DSH has no launch URL')
+          return
+        }
+        res.writeHead(302, { location: target, ...noStore, 'referrer-policy': 'no-referrer' })
+        res.end('')
+      },
+    },
+    'trust-device: link exchange',
+  )
   regPublic(
     {
       kind: 'exact',
@@ -267,9 +320,9 @@ export function apply(ctx: HostContext, config: PluginConfig = {}) {
       path: MANIFEST_PATH,
       auth: 'anonymous',
       handler: (req, res) => {
-        const token = tokenFrom(new URL(req.url ?? '/', 'http://dsh.internal'))
+        const link = new URL(req.url ?? '/', 'http://dsh.internal').searchParams.get('link')
         res.writeHead(200, { 'content-type': 'application/manifest+json; charset=utf-8', ...noStore })
-        res.end(JSON.stringify(manifest(token)))
+        res.end(JSON.stringify(manifest(isLinkTokenShape(link) ? link : null)))
       },
     },
     'trust-device: manifest',

@@ -2,6 +2,14 @@
 
 带日期的事件日志：发布、故障、外部事件、关键决策。只追加，不改写。
 
+## 2026-12-17
+
+- **故障 · DSH 重启后扫码链接失效**。旧插件把 `status.installUrl`（`/__trust/pwa?token=…`，token 是宿主当次启动签发的 launch token）放进二维码和 manifest，PWA 页面拿它去 `/?token=` 换 Cookie。DSH 每次 `dsh web` 启动都会换 launch token，所以旧链接在重启后不能登录；`/__trust/pwa` 页面本身仍能打开，真正失败的是 token 兑换。这不是 DSH 会话丢了：DSH 自己的浏览器 Cookie 签名密钥来自持久凭据 `client-connection/browser-session`，重启后已有会话仍然有效；坏的只是插件把一次性的启动凭证当成了长期入口。
+- **决策 · 持久链接自签，但会话仍交给 DSH**。读 DSH 0.3.0-rc.3 源码确认 `connection.authentication.register` 可挂自定义鉴权，`client-remote-connection` 自己也这么做（一次性配对 ticket + 持久签名密钥 + 30 天 Cookie）；但那等于重做一套鉴权或复制远程配对协议。更窄的做法：插件只在 DSH credentials 里存自己生成的随机 256 位密钥，grant 记录 `dsh-trust-device/link`；用 HMAC-SHA256 的固定上下文派生 43 字符公开链接 token。`LinkStore` 用 `modifyRecord` 原子初始化/轮换，`verify` 读取当前记录后用 `timingSafeEqual` 校验，派生 token 不落盘；`/__trust/enter?link=` 验证通过后 302 到宿主当前 `authenticated()` 的签名 URL，由 DSH 自己发它本来就持久的会话 Cookie。DSH launch token 仍然只存在于宿主给的本轮链接里，不落盘、不进二维码；插件不读不写 DSH 的会话签名密钥或 Cookie。
+- **行为 · 重置与兼容**。面板「更多」新增「重置链接」，第一次点击武装、5 秒后自动撤销，第二次 POST `/api/__trust/rotate`；`rotate` 原子换新密钥，旧链接立刻失效（`/__trust/enter` 401），已签发的 DSH 会话不受影响。`status.installUrl`、二维码、manifest `start_url`、复制按钮都改用持久链接；`/__trust/manifest.webmanifest` 只回显形状合法的 `link`，`/__trust/enter` 只接受 HMAC 校验通过的纯链接。旧版剪贴板/二维码中的 `?token=` 不再自动兑换，升级文档要求重新扫一次新二维码；已有已登录会话继续有效。
+- **验证 · 两次重启 + 轮换 + 真实点击**。隔离宿主 `DSH_HOME=/tmp/dsh-trust-link-20261217` 安装工作区（DSH 0.3.0-rc.3，127.0.0.1:3131）。`npm run test:e2e` A1–A7、B1–B2 全绿（code 常量 `clientBuild=2026-12-17.1`）。重启隔离宿主后 launch URL 变了、`status.installUrl` 字节相同；全新 jar 对新进程请求 `/__trust/enter?link=<旧链接里的 link>` → 经 302 得 200 和新的 `dsh-auth-*` Cookie，随后 `/` 与 status 都 200；旧 owner Cookie 重启后仍 200。Playwright 实际打开面板点「更多 → 重置链接」并二次确认：POST rotate 200、installUrl 改变；重置前链接 → 401 且不发 Cookie，新链接 → 200 并发 Cookie；owner、重启前拿到的会话、轮换后新会话三个 Cookie 的 `/` 都仍 200；status 返回的 installUrl 与 rotate 后相同。再重启一次：旋转后的链接仍 200、重置前旧链接仍 401、旧 owner Cookie 仍 200。全部只动临时 profile 与本地 3131 端口；生产 profile、生产宿主和 npm 均未触碰。
+- **工程 · 红线和测试**。AGENTS 的安全红线改为：插件只持久化自己的 256 位链接签名密钥 grant，不存派生 token、不碰 DSH 会话密钥；二维码/manifest 只能是持久链接；新增 `/__trust/enter` 公开路由约束。新增 `test/link.test.ts`（稳定性、并发初始化、坏记录、轮换）与 `test/memory-credentials.ts`；apply/e2e/pwa 页面测试改断言持久链接、mode、重置/旧会话行为。`npm run check` 全绿（含 README 配对与 lib 产物一致）。
+
 ## 2026-12-16
 
 - **发布 · 0.5.2**。`npm version 0.5.2` 产生 `66e717c` + tag `v0.5.2`，push 后 release run 49724797022 成功；OIDC Trusted Publishing 发布，provenance logIndex 4431507168。npm 先返回 “being processed”，约一分钟后 `latest=0.5.2`、`npm view @…@0.5.2` 才可查；下载 tarball 核对了 10 个文件与工作区逐字节一致（两个 lib、cordis patch、双语 locale、icon、双 README、LICENSE、package.json），并确认发布 bundle 的 `dsh.client.inject`、`icon`/locale exports 和 `2026-12-16.1` 构建标记都在。

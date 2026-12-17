@@ -1,6 +1,7 @@
 # dsh-trust-device bundle patch: one host row that reads the advertised URL and
-# the connection's authenticated URL, exposes two owner-only exact routes on the
-# shared /api channel, and serves the public PWA login page.
+# the connection's authenticated URL, persists the sign-in link key in DSH's
+# credential store, exposes owner-only routes on the shared /api channel, and
+# serves the public PWA login page and link exchange.
 - insert:
     - id: trust-device
       name: "@ttxs69/dsh-trust-device"
@@ -8,6 +9,7 @@
         - connection
         - webServer
         - webApp
+        - credentials
       config:
         # Sliding renewal: renew the cookie once it is this many days old (of use).
         renewAfterElapsedDays: 1

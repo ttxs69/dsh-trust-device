@@ -24,8 +24,11 @@ test('install page inline script parses', () => {
   }
 })
 
-test('install page carries both locale markers and no token', () => {
+test('install page carries both locale markers and embeds no link or launch token', () => {
   assert.match(PWA_HTML, /这台设备已登录/)
   assert.match(PWA_HTML, /This device is signed in/)
+  assert.match(script, /\/__trust\/enter\?link=/)
+  assert.match(script, /manifest\.webmanifest\?link=/)
+  assert.doesNotMatch(PWA_HTML, /link=[A-Za-z0-9_-]{43}/)
   assert.doesNotMatch(PWA_HTML, /token=[A-Za-z0-9_-]{8,}/)
 })
